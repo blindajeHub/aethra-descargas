@@ -1083,6 +1083,9 @@ input[type=text]{font:inherit;font-size:16px;background:#0E0A12;border:1px solid
 #chMenu .cmC{color:#FFD36B;font-weight:700;white-space:nowrap}
 #chMenu .cmA{color:#b9a98a;white-space:nowrap}
 #chMenu .cmD{color:#d8cdb6;font-size:12.5px;opacity:.85;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* el cuadro de "¡Sobre abierto!" un poco más grande (en pantallas pequeñas se queda como antes) */
+#packP{zoom:1.25}
+@media (max-width:1020px),(max-height:640px){#packP{zoom:1}}
 </style>
 <style id="ldCss">
 #ldr{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 42%,#2b1c3c 0%,#140d1c 55%,#08060c 100%);color:#E8D5A8;font-family:Georgia,"Times New Roman",serif;transition:opacity .6s ease;user-select:none}
