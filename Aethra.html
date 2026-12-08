@@ -4306,9 +4306,9 @@ function chatAdd(txt,kind='sys',who){const L=$('chLog');if(!L)return;const d=doc
 const CITY_PLACES={academia:[null,152,Math.PI],bosque:[null,96,Math.PI],montes:[px(84)+34,84,Math.PI],puerta:[null,116,0],mercado:[NX0,219,0],catedral:[NX0,250,0],puerto:[90,349.5,0],enanos:[NX0-44,282,0],magos:[NX0+44,282,0],castillo:[NX0,392,0],nobles:[NX0+44,388,0],huertos:[-104,360,0]};
 // las órdenes del chat: las usan el menú que sale al escribir "/" y la orden /ayuda
 const CHAT_CMDS=[{c:'ayuda',d:'Ver la lista de órdenes'},{c:'ir',a:'<lugar>',d:'Viajar al instante a un lugar',arg:1},
- {c:'añadir',a:'<cantidad> oro',d:'Prácticas: añadir oro (máximo 500.000)',arg:1},{c:'quitar',a:'<cantidad> oro',d:'Prácticas: quitar oro',arg:1},
+ {c:'añadir',a:'<cantidad> oro',d:'',arg:1},{c:'quitar',a:'<cantidad> oro',d:'',arg:1},
  {c:'fps',d:'Mostrar u ocultar las imágenes por segundo'},{c:'editar',d:'Abrir el editor del paisaje'},{c:'dbg',d:'Ver datos técnicos para buscar fallos'}];
-function chatHelp(){chatAdd('Órdenes del juego (escribe / para ver el menú):','sys');for(const o of CHAT_CMDS)chatAdd('/'+o.c+(o.a?' '+o.a:'')+' — '+o.d,'sys')}
+function chatHelp(){chatAdd('Órdenes del juego (escribe / para ver el menú):','sys');for(const o of CHAT_CMDS)chatAdd('/'+o.c+(o.a?' '+o.a:'')+(o.d?' — '+o.d:''),'sys')}
 // /añadir 500 oro y /quitar 500 oro (para hacer prácticas)
 function chatGold(c,arg){if(!S){chatAdd('Primero entra en una partida.','sys');return}
  const quitar=c==='quitar',mm=arg.replace(/\s+/g,' ').trim().match(/^([\d.]+)( oro)?$/),n=mm?parseInt(mm[1].replace(/\./g,''),10):NaN;
@@ -4835,8 +4835,7 @@ function wmDrawAethra(c,g){const{W,H,d}=WM,tr=window.trText||(x=>x);g.setTransfo
   g.fillStyle=z.ok?'#fbeccb':'rgba(235,225,205,.75)';g.fillText(t,a+(z.ok?0:fs*0.55),b+1);
   if(!z.ok){const lx=a-tw/2-fs*0.45,ly=b+1,u=fs*0.32;g.fillStyle='rgba(235,225,205,.75)';g.fillRect(lx-u,ly-u*0.2,u*2,u*1.5);g.strokeStyle='rgba(235,225,205,.75)';g.lineWidth=fs*0.1;g.beginPath();g.arc(lx,ly-u*0.25,u*0.65,Math.PI,0);g.stroke()}}
  wmBosses(g,P,fs);const enCiudad=inCityW(S.x,S.z),[px0,py0]=P(...islM(S.x,S.z)),pul=1+Math.sin(WM.t*4)*0.18,R=fs*0.62;
- g.beginPath();g.arc(px0,py0,R*2.2*pul,0,Math.PI*2);g.fillStyle='rgba(255,210,30,.25)';g.fill();
- g.beginPath();g.arc(px0,py0,R,0,Math.PI*2);g.fillStyle='#FFD21E';g.fill();g.lineWidth=3;g.strokeStyle='#2a1406';g.stroke();
+ icArrow(g,px0,py0,-Math.atan2(Math.sin(S.ang),Math.cos(S.ang)),R*1.5);
  g.font=`700 ${Math.round(fs*0.8)}px Georgia,serif`;g.lineWidth=4;g.strokeStyle='#2a1406';const ya=tr('Estás aquí');g.strokeText(ya,px0,py0-R*2.6);g.fillStyle='#FFD21E';g.fillText(ya,px0,py0-R*2.6);
  if(!enCiudad){WM.acad=P(...WMA.acad);if(WM.hov){g.beginPath();g.arc(WM.acad[0],WM.acad[1],26,0,Math.PI*2);g.strokeStyle='#FFD21E';g.lineWidth=2.5;g.stroke()}}
  g.font=`700 ${Math.round(fs*1.25)}px "IM Fell English",Georgia,serif`;g.lineWidth=5;g.strokeStyle='rgba(20,12,28,.85)';const ti=tr('Mapa de Aethra');g.strokeText(ti,W/2,Math.max(26,oy+28));g.fillStyle='#f2cf7a';g.fillText(ti,W/2,Math.max(26,oy+28))}
