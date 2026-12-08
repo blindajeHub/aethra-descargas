@@ -1086,6 +1086,20 @@ input[type=text]{font:inherit;font-size:16px;background:#0E0A12;border:1px solid
 /* el cuadro de "¡Sobre abierto!" un poco más grande (en pantallas pequeñas se queda como antes) */
 #packP{zoom:1.25}
 @media (max-width:1020px),(max-height:640px){#packP{zoom:1}}
+/* tienda de escobas (diálogo de Brisa) */
+#npcD .shL{display:flex;flex-direction:column;gap:8px;margin:6px 0 6px}
+#npcD .shI{border:1px solid rgba(106,74,34,.45);border-radius:8px;padding:8px 10px;background:rgba(255,255,255,.28)}
+#npcD .shI.has{border-color:#5aa84a;background:rgba(140,240,140,.16)}
+#npcD .shT{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#npcD .shT b{font:700 15.5px Cinzel,serif;color:#4a2408}
+#npcD .shSp{color:#24508a;font-weight:700;font-size:13.5px;white-space:nowrap}
+#npcD .shD{font-size:14px;color:#5a3a1a;margin:3px 0 7px}
+#npcD .shR{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#npcD .shLv{font-size:13px;color:#7a5a3a}
+#npcD .shTag{font-size:13.5px;font-weight:700;color:#3d8a2e}
+#npcD .shTag.no{color:#a8402a}
+#npcD .shR .btn{min-height:32px;padding:4px 14px}
+#broomBtn{margin-top:6px}
 </style>
 <style id="ldCss">
 #ldr{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 42%,#2b1c3c 0%,#140d1c 55%,#08060c 100%);color:#E8D5A8;font-family:Georgia,"Times New Roman",serif;transition:opacity .6s ease;user-select:none}
@@ -4222,7 +4236,8 @@ function buildHero(){if(hero)scene.remove(hero);const R=S.race,r=RACES[R],s=SCHO
  rig={lL,lR,aL,aR,hd,cast:false,flames,arcs:rig_extra.arcs,rings:rig_extra.rings,spin:rig_extra.spin||[],orb:rig_extra.orb||[],eyes:eyesArr,hdY:hd.position.y,bz:{L:aL.rotation.z,R:aR.rotation.z},blink:T+2};DEFP=null;
  texturize(hero,skin);try{const sk=new Set(),add=o=>o&&o.traverse&&o.traverse(q=>sk.add(q));(rig.flames||[]).forEach(f=>add(f.m));(rig.eyes||[]).forEach(add);(rig.rings||[]).forEach(add);(rig.spin||[]).forEach(add);(rig.orb||[]).forEach(add);add(heroOrb);mergeChildren(hero,sk)}catch(e){console.warn('heroMerge',e)}
  scene.add(hero);if(glbFor()==='elf'){if(GLB.elf)glbAttach();else loadElf()}}
-function animRig(moving,dt){if(glbOn()){glbUpdate(moving,dt);return}if(!rig)return;const sw=moving?Math.sin(T*10)*0.6:0,k=1-Math.pow(0.0001,dt);
+function animRig(moving,dt){if(BROOM.on)moving=false; // en la escoba no se anda: se flota quieto
+if(glbOn()){glbUpdate(moving,dt);return}if(!rig)return;const sw=moving?Math.sin(T*10)*0.6:0,k=1-Math.pow(0.0001,dt);
  rig.lL.rotation.x+=(sw-rig.lL.rotation.x)*k;rig.lR.rotation.x+=(-sw-rig.lR.rotation.x)*k;if(!rig.cast)rig.aL.rotation.x+=(-sw*0.7-rig.aL.rotation.x)*k;
  if(!rig.cast)rig.aR.rotation.x+=((moving?sw*0.35:-0.15)-rig.aR.rotation.x)*k;rig.hd.rotation.y=moving?0:Math.sin(T*0.6)*0.15;rig.hd.position.y=rig.hdY+Math.sin(T*2.1)*0.012;
  if(rig.eyes&&rig.eyes.length){const b=T>rig.blink&&T<rig.blink+0.13;for(const e of rig.eyes){if(e.userData.sy===undefined)e.userData.sy=e.scale.y;e.scale.y=b?e.userData.sy*0.12:e.userData.sy}if(T>rig.blink+0.13)rig.blink=T+2.5+Math.random()*3}
@@ -4293,7 +4308,7 @@ function makeEnemies(){ENEMIES.forEach(e=>scene.remove(e.mesh));ENEMIES=SP.map((
 
 /* ---------- HUD ---------- */
 const bar=(v,m,c)=>`<div class="bar"><i style="width:${clamp(v/m*100,0,100)}%;background:${c}"></i><span>${Math.max(0,Math.round(v))} / ${m}</span></div>`;
-function hud(){const r=RACES[S.race],s=SCHOOLS[S.school];const pk=S.race+'-'+S.school;const upor=PORTR[pk]||RACE_IMG[S.race];$('meLv').textContent=S.lv;$('me').title=`${r.n} · ${s.n} · Nivel ${S.lv}`;if(upor){const P_=$('port');P_.innerHTML='';P_.style.backgroundImage=`url(${upor})`;P_.style.backgroundColor='#1E1214';const fc=PFACE[pk],cw=P_.clientWidth||76;if(PORTR[pk]&&fc){const sc=0.5*cw/76;P_.style.backgroundSize=`${310*sc}px auto`;P_.style.backgroundPosition=`${cw/2-fc[0]*sc}px ${cw/2-fc[1]*sc}px`}else{P_.style.backgroundSize='cover';P_.style.backgroundPosition='50% 30%'}}else if(PORTRAIT[pk]){$('port').innerHTML=portraitSVG(pk,({'elfo-sombra':'296 70 120 120','elfo-llama':'240 14 112 112','elfo-escarcha':'286 30 130 130'})[pk]||'262 40 156 156');$('port').style.background='#1E1214'}else{$('port').textContent=S.name[0].toUpperCase();$('port').style.background=s.c+'55'}$('port').style.color=s.c;
+function hud(){broomBtn();const r=RACES[S.race],s=SCHOOLS[S.school];const pk=S.race+'-'+S.school;const upor=PORTR[pk]||RACE_IMG[S.race];$('meLv').textContent=S.lv;$('me').title=`${r.n} · ${s.n} · Nivel ${S.lv}`;if(upor){const P_=$('port');P_.innerHTML='';P_.style.backgroundImage=`url(${upor})`;P_.style.backgroundColor='#1E1214';const fc=PFACE[pk],cw=P_.clientWidth||76;if(PORTR[pk]&&fc){const sc=0.5*cw/76;P_.style.backgroundSize=`${310*sc}px auto`;P_.style.backgroundPosition=`${cw/2-fc[0]*sc}px ${cw/2-fc[1]*sc}px`}else{P_.style.backgroundSize='cover';P_.style.backgroundPosition='50% 30%'}}else if(PORTRAIT[pk]){$('port').innerHTML=portraitSVG(pk,({'elfo-sombra':'296 70 120 120','elfo-llama':'240 14 112 112','elfo-escarcha':'286 30 130 130'})[pk]||'262 40 156 156');$('port').style.background='#1E1214'}else{$('port').textContent=S.name[0].toUpperCase();$('port').style.background=s.c+'55'}$('port').style.color=s.c;
  $('meName').textContent=S.name;$('meSub').textContent=`${r.n} · ${s.n} · Nivel ${S.lv}`;$('meHp').innerHTML=bar(S.hp,maxHp(),'#3FA34D');
  $('meGold').innerHTML=GOLD(S.gold||0);$('meXp').innerHTML=S.lv>=MAXLV?'<div class="bar"><i style="width:100%;background:#8A5CD6"></i><span>Nivel máximo</span></div>':`<div class="bar"><i style="width:${S.xp/need(S.lv)*100}%;background:#8A5CD6"></i><span>XP ${S.xp} / ${need(S.lv)}</span></div>`;
  {const AQ=activeQ();$('quests').innerHTML='<div class="h qhd" style="font-size:14px">Misiones<button type="button" class="qtg" aria-label="Ocultar o mostrar misiones" title="Ocultar / mostrar misiones">▾</button></div>'+(AQ.length?AQ.map(id=>{const q=QUESTS[id];const n=Math.min(S.q[id]||0,q.need),rd=n>=q.need&&!q.auto;return `<div class="q${rd?' rd':''}"><b>${esc(q.t)}</b><br>${rd?`<span class="qok">Vuelve con</span> <span class="qok">${esc(npcById(q.npc).n)}</span>`:`<span style="color:var(--mut)">${esc(q.d)}</span>${q.need>1?` <span style="color:var(--mut)">(${n}/${q.need})</span>`:''}`}</div>`}).join(''):'<div class="q"><span style="color:var(--mut)">Habla con los personajes que tienen un ! encima.</span></div>')}}
@@ -4332,6 +4347,8 @@ function chatCmd(v){const m=v.slice(1).trim().toLowerCase().split(/\s+/),c=m[0],
  chatAdd(c?'No conozco la orden «/'+c+'».':'Escribe una orden después de la barra.','sys');chatHelp()}
 /* ---------- NPCs que dan misiones ---------- */
 // at: [x, z, mirada]; si x es null se coloca respecto al camino de la Academia (u = desplazamiento)
+// Brisa y su puesto de escobas (en el mercado)
+const BRISA={x:NX0-3,z:231,f:Math.PI,rx:NX0-3,rz:233.4,rr:0};
 const NPCS=[
  {id:'isolde',n:'Capitana Isolde Varn',t:'Guardia de la Puerta Sur',race:'humano',sch:'luz',look:[1,0,1],u:3.6,z:139.5,f:0,hi:'Los caminos del sur ya no son seguros, aprendiz. Si vas a cruzar la puerta, que sea con un propósito.'},
  {id:'seraphine',n:'Archimaga Seraphine',t:'Maestra de la Academia',race:'elfo',sch:'escarcha',look:[2,0,2],u:-2.5,z:168,f:Math.PI,hi:'La Academia te observa, joven mago. Cada sello que se rompe nos acerca a la verdad... o al desastre.'},
@@ -4340,7 +4357,8 @@ const NPCS=[
  {id:'maelis',n:'Hermana Maelis',t:'Sacerdotisa de la Catedral',race:'humano',sch:'luz',look:[2,0,0],x:NX0+6,z:266,f:Math.PI,hi:'La paz de la Luz sea contigo. Esta catedral está abierta a todos.'},
  {id:'oswin',n:'Oswin',t:'Mercader',race:'orco',sch:'raiz',look:[0,0,0],x:NX0+5,z:224,f:-Math.PI/2,hi:'¡Pasa, pasa! Las mejores mercancías de Kerevald... cuando llegan.'},
  {id:'nils',n:'Nils',t:'Pescador',race:'troll',sch:'escarcha',look:[0,0,0],x:89.6,z:357,f:Math.PI,hi:'Huele a sal y a pescado, ¿eh? Así huele el puerto, amigo.'},
- {id:'corvin',n:'Magister Corvin',t:'Torre de los Magos',race:'urokar',sch:'tempestad',look:[0,0,0],x:62,z:288.5,f:Math.PI,hi:'No toques nada. Cada frasco de esta torre es más peligroso de lo que parece.'}
+ {id:'corvin',n:'Magister Corvin',t:'Torre de los Magos',race:'urokar',sch:'tempestad',look:[0,0,0],x:62,z:288.5,f:Math.PI,hi:'No toques nada. Cada frasco de esta torre es más peligroso de lo que parece.'},
+ {id:'brisa',n:'Brisa Vientoalto',t:'Vendedora de escobas',race:'elfo',sch:'tempestad',look:[1,0,2],x:BRISA.x,z:BRISA.z,f:BRISA.f,shop:'escobas',hi:'¡Escobas mágicas, recién barnizadas! Con una de estas cruzarás Aethra en un suspiro.'}
 ];
 const NPCL=[];let NPCT=0;
 const npcById=id=>NPCS.find(n=>n.id===id);
@@ -4383,7 +4401,7 @@ function mergeStatic(root,skip){root.updateMatrixWorld(true);const inv=new THREE
  kill.forEach(o=>o.parent&&o.parent.remove(o));
  G.forEach(e=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(e.N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(e.U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(e.C,3));g.computeBoundingSphere();
   const me=new THREE.Mesh(g,e.m);me.castShadow=e.cs;me.receiveShadow=true;root.add(me)});return kill.length}
-function buildNPCs(){if(NPCL.length||!S)return;let TX=null;
+function buildNPCs(){if(NPCL.length||!S)return;broomRack(BRISA.rx,BRISA.rz,BRISA.rr);let TX=null;
  try{TX={av:npcTexMark('!','#FFF6B0','#F0A800'),ready:npcTexMark('?','#FFF6B0','#F0A800'),act:npcTexMark('?','#F4F4F4','#8C8C8C')}}catch(e){}
  for(const d of NPCS){const x=d.x!=null?d.x:px(d.z)+d.u,z=d.z;let m=null,r=null;
   const sv={S,hero,rig,heroOrb,heroLight};
@@ -4436,15 +4454,16 @@ const NPCD={i:-1,q:null};
 function npcEl(){let d=$('npcD');if(d)return d;d=document.createElement('div');d.id='npcD';d.className='hide';d.innerHTML='<button id="npcX" aria-label="Cerrar">×</button><div class="nH"><div class="nAv" id="npcAv"></div><div><div class="nN" id="npcN"></div><div class="nT" id="npcT"></div></div></div><div id="npcB"></div>';
  document.body.appendChild(d);d.querySelector('#npcX').onclick=()=>{sfx('clic');npcClose()};
  d.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;sfx('clic');const a=b.dataset.a,id=b.dataset.q;
-  if(a==='q')npcShowQ(id);else if(a==='back')npcShowQ(null);else if(a==='bye')npcClose();else if(a==='ok')npcAccept(id);else if(a==='done')npcTurnIn(id)});return d}
+  if(a==='buy'){broomBuy(id);return}if(a==='useb'){broomUse(id);return}if(a==='q')npcShowQ(id);else if(a==='back')npcShowQ(null);else if(a==='bye')npcClose();else if(a==='ok')npcAccept(id);else if(a==='done')npcTurnIn(id)});return d}
 function npcTalk(i){const n=NPCL[i];if(!n)return;if(Math.hypot(S.x-n.x,S.z-n.z)>9){const nw=Date.now();if(!(nw<(npcTalk.next||0))){npcTalk.next=nw+10000;toast('Acércate más para hablar.',1800)}return} // el aviso no se repite hasta pasados 10 s
  NPCD.i=i;const d=npcEl();$('npcN').textContent=n.d.n;$('npcT').textContent=n.d.t;$('npcAv').textContent=n.d.n.replace(/^(Capitana|Archimaga|Lord Comandante|Hermana|Magister)\s+/,'')[0];
  d.classList.remove('hide');const L=npcQuests(n.d.id),only=L.filter(k=>qState(k)!=='done');
  // si solo hay una misión pendiente de entregar o disponible, se abre directamente
- const ready=only.find(k=>qState(k)==='ready');npcShowQ(ready||null)}
+ const ready=only.find(k=>qState(k)==='ready');if(n.d.shop&&!ready){npcShop();return}npcShowQ(ready||null)}
 function npcClose(){NPCD.i=-1;NPCD.q=null;const d=$('npcD');if(d)d.classList.add('hide')}
 const QI={av:'<i class="qi">!</i>',ready:'<i class="qi">?</i>',act:'<i class="qi gr">?</i>',done:'<i class="qi dn">✓</i>'};
 function npcShowQ(id){const n=NPCL[NPCD.i];if(!n)return;NPCD.q=id;const B=$('npcB');
+ if(!id&&n.d.shop){npcShop();return}
  if(!id){const L=npcQuests(n.d.id).filter(k=>qState(k)!=='done');
   B.innerHTML=`<p>${esc(n.d.hi)}</p>`+(L.length?`<div class="nL">${L.map(k=>`<button class="nQ" data-a="q" data-q="${k}">${QI[qState(k)]}<span>${esc(QUESTS[k].t)}</span></button>`).join('')}</div>`:`<p class="nMut">No tengo más trabajo para ti por ahora.</p>`)+
    `<div class="nBtns"><button class="btn sec small" data-a="bye">Adiós</button></div>`;return}
@@ -4905,7 +4924,7 @@ const JUMP={h:0,v:0};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=keyOf(e);if(MOVE[k]){keys[MOVE[k]]=true;if(mode==='world')e.preventDefault()}
  if(e.key===' '&&mode==='world'){e.preventDefault();if(!e.repeat&&JUMP.h===0&&JUMP.v===0)JUMP.v=6.6}
  if((k==='e'||k==='x')&&mode==='world'&&NPCD.i<0){const i=npcNearest(5.5);if(i>=0)npcTalk(i)}if(k==='escape'&&NPCD.i>=0&&mode==='world')npcClose();
- if(k==='c'&&(mode==='world'||mode==='book'))toggleDeck();if(k==='b'&&(mode==='world'||mode==='book'))toggleBag();if(k==='l'&&(mode==='world'||mode==='book'))toggleBook();if(k==='escape'&&mode==='book')closeBook();if((k==='m'||k==='j')&&mode==='world'&&!WM)openWorldMap();else if((k==='m'||k==='j'||k==='escape')&&WM)closeWorldMap()});
+ if(k==='f'&&mode==='world'&&!e.repeat)broomSet(!BROOM.on);if(k==='c'&&(mode==='world'||mode==='book'))toggleDeck();if(k==='b'&&(mode==='world'||mode==='book'))toggleBag();if(k==='l'&&(mode==='world'||mode==='book'))toggleBook();if(k==='escape'&&mode==='book')closeBook();if((k==='m'||k==='j')&&mode==='world'&&!WM)openWorldMap();else if((k==='m'||k==='j'||k==='escape')&&WM)closeWorldMap()});
 addEventListener('keyup',e=>{const k=keyOf(e);if(MOVE[k])keys[MOVE[k]]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 const JOY={x:0,y:0,on:false,id:null};
@@ -4959,14 +4978,74 @@ function camFoliage(ax,ay,az,bx,by,bz,dt){const N=28,x0=Math.min(ax,bx)-8,x1=Mat
    for(let j=0;j<C.length;j+=5){const dx=px_-C[j],dz=pz-C[j+1],dy=py<C[j+2]?C[j+2]-py:py>C[j+3]?py-C[j+3]:0,rr=C[j+4];if(dx*dx+dz*dz+dy*dy<rr*rr){hit=true;break}}
    if(hit){f=Math.max(0.12,(s_-1.5)/N);break}}}
  CAMF.f=f<CAMF.f?f:Math.min(f,CAMF.f+dt*0.8);return CAMF.f}
+// ===== ESCOBAS MÁGICAS: se compran a Brisa Vientoalto (mercado de Kerevald) y se montan con la tecla F =====
+const BROOMS=[
+ {id:'abedul',n:'Escoba de abedul',d:'Sencilla y ligera. Ideal para empezar a volar.',sp:0.4,lv:1,price:2000,col:0xC9A46A,br:0xE3C27A,gl:0x9FD8FF},
+ {id:'roble',n:'Escoba de roble encantado',d:'Madera de Verdalia con runas que brillan en verde.',sp:0.7,lv:10,price:15000,col:0x6E4A2A,br:0xB98A4A,gl:0x8CF08C},
+ {id:'tormenta',n:'Escoba de la tormenta',d:'Deja una estela de chispas moradas. La más rápida de Kerevald.',sp:1.0,lv:20,price:60000,col:0x2E2238,br:0x5A4670,gl:0xC58CFF}];
+const BROOM={on:false,g:null,id:null,t:0,re:false,trail:null};
+const broomDef=id=>BROOMS.find(b=>b.id===id);
+function broomOwned(){return S&&Array.isArray(S.brooms)?S.brooms:[]}
+function broomCur(){const o=broomOwned();return o.includes(S.broom)?S.broom:o[o.length-1]}
+// la escoba en 3D: palo, cerdas, anilla brillante y un halo debajo (mira hacia +z, como el personaje)
+function broomBuild(def,noGlow){const g=new THREE.Group(),wood=new THREE.MeshStandardMaterial({color:def.col,roughness:0.75}),glow=new THREE.MeshStandardMaterial({color:def.gl,emissive:def.gl,emissiveIntensity:0.9,roughness:0.4});
+ const st=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.055,2.3,8),wood);st.rotation.x=Math.PI/2;g.add(st);
+ const br=new THREE.Mesh(new THREE.ConeGeometry(0.27,0.9,12,1,true),new THREE.MeshStandardMaterial({color:def.br,roughness:0.95,side:THREE.DoubleSide}));br.rotation.x=Math.PI/2;br.position.z=-1.47;g.add(br);
+ const ring=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.13,10),glow);ring.rotation.x=Math.PI/2;ring.position.z=-1.03;g.add(ring);
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(0.085,10,8),glow);tip.position.z=1.17;g.add(tip);
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ if(!noGlow){const s=new THREE.Sprite(new THREE.SpriteMaterial({color:def.gl,transparent:true,opacity:0.32,depthWrite:false,blending:THREE.AdditiveBlending}));s.scale.set(2.2,0.9,1);s.position.set(0,-0.18,-0.3);g.add(s);g.userData.gl=s}
+ return g}
+// la estela: unas chispas que siguen a la escoba
+function broomTrail(def){const L=[];for(let i=0;i<10;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({color:def.gl,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));s.scale.setScalar(0.28);s.visible=false;scene.add(s);L.push({s,x:0,y:0,z:0,a:0})}return L}
+function broomSet(on,quiet){
+ if(on){const id=broomCur();if(!id){if(!quiet)toast('Aún no tienes escoba. Cómprala a Brisa, en el mercado de Kerevald.',2800);return}
+  const def=broomDef(id);if(BROOM.g&&BROOM.id!==id){scene.remove(BROOM.g);BROOM.g=null;(BROOM.trail||[]).forEach(p=>scene.remove(p.s));BROOM.trail=null}
+  if(!BROOM.g){BROOM.g=broomBuild(def);scene.add(BROOM.g);BROOM.trail=broomTrail(def);BROOM.id=id}
+  BROOM.g.visible=true;BROOM.on=true;S.ride=1;if(!quiet){sfx('carta');toast('Subes a la '+def.n.charAt(0).toLowerCase()+def.n.slice(1)+'. Pulsa F para bajar.',2200)}}
+ else{BROOM.on=false;if(S)S.ride=0;if(BROOM.g)BROOM.g.visible=false;(BROOM.trail||[]).forEach(p=>{p.s.visible=false;p.a=0});if(!quiet)toast('Bajas de la escoba.',1500)}
+ broomBtn()}
+function broomUse(id){if(!broomOwned().includes(id))return;S.broom=id;save();if(BROOM.on)broomSet(true,true);npcShop()}
+function broomSpeed(){const d=BROOM.on&&broomDef(BROOM.id);return d?1+d.sp:1}
+// cada fotograma (después de colocar al personaje): la escoba flota bajo sus pies
+function broomUpdate(dt,moving){if(BROOM.re&&mode==='world'&&!C){BROOM.re=false;broomSet(true,true)} // tras un combate vuelves a subir
+ if(!BROOM.on||!BROOM.g)return;BROOM.t+=dt;const b=BROOM.g,bob=Math.sin(BROOM.t*2.6)*0.07;
+ hero.position.y+=0.55+bob;b.position.set(hero.position.x,hero.position.y-0.04,hero.position.z);b.rotation.set(moving?-0.06:0,hero.rotation.y,Math.sin(BROOM.t*1.7)*0.04,'YXZ');
+ const gl=b.userData.gl;if(gl)gl.material.opacity=0.26+Math.sin(BROOM.t*5)*0.08;
+ const tr=BROOM.trail;if(tr){const bx=b.position.x-Math.sin(hero.rotation.y)*1.9,bz=b.position.z-Math.cos(hero.rotation.y)*1.9,by=b.position.y;
+  for(let i=tr.length-1;i>0;i--){const p=tr[i],q=tr[i-1];p.x=q.x;p.y=q.y;p.z=q.z;p.a=q.a*0.86}
+  const h=tr[0];h.x=bx+(Math.random()-0.5)*0.25;h.y=by+(Math.random()-0.5)*0.2;h.z=bz+(Math.random()-0.5)*0.25;h.a=moving?0.9:0.25;
+  for(const p of tr){p.s.visible=p.a>0.02;p.s.position.set(p.x,p.y,p.z);p.s.material.opacity=p.a*0.7}}}
+// botón en la pantalla (debajo de Sobres): solo sale si tienes alguna escoba
+function broomBtn(){let b=$('broomBtn');if(!b){const pb=$('packBtn');if(!pb)return;b=document.createElement('button');b.id='broomBtn';b.type='button';b.className='btn sec small panel';b.onclick=()=>{sfx('clic');broomSet(!BROOM.on)};pb.after(b)}
+ const has=!!(S&&broomOwned().length);b.style.display=has?'':'none';const t=BROOM.on?'Bajar de la escoba (F)':'Montar en escoba (F)';if(b.dataset.t!==t){b.dataset.t=t;b.textContent=t}}
+// la tienda de Brisa
+function npcShop(){const n=NPCL[NPCD.i];if(!n||!S)return;NPCD.q=null;const B=$('npcB'),own=broomOwned(),cur=broomCur();
+ B.innerHTML=`<p>${esc(n.d.hi)}</p><div class="nS">Escobas mágicas</div><div class="shL">`+BROOMS.map(b=>{const has=own.includes(b.id),lvOk=S.lv>=b.lv,goldOk=(S.gold||0)>=b.price;
+   const act=has?(b.id===cur?`<span class="shTag">La estás usando</span>`:`<button class="btn sec small" data-a="useb" data-q="${b.id}">Usar esta</button>`)
+    :!lvOk?`<span class="shTag no">Necesitas nivel ${b.lv}</span>`
+    :`<button class="btn small" data-a="buy" data-q="${b.id}"${goldOk?'':' disabled title="No tienes suficiente oro"'}>Comprar · ${GOLD(b.price)}</button>`;
+   return `<div class="shI${has?' has':''}"><div class="shT"><b>${esc(b.n)}</b><span class="shSp">+${Math.round(b.sp*100)} % de velocidad</span></div><div class="shD">${esc(b.d)}</div><div class="shR"><span class="shLv">Nivel ${b.lv}</span>${act}</div></div>`}).join('')+`</div>`+
+  (own.length?`<p class="nMut">Pulsa F para subir o bajar de la escoba.</p>`:'')+`<div class="nBtns"><button class="btn sec small" data-a="bye">Adiós</button></div>`}
+function broomBuy(id){const b=broomDef(id);if(!b||!S||broomOwned().includes(id))return;
+ if(S.lv<b.lv){toast('Necesitas nivel '+b.lv+' para esta escoba.',2200);return}
+ if((S.gold||0)<b.price){toast('No tienes suficiente oro',2400);return}
+ S.gold-=b.price;if(!Array.isArray(S.brooms))S.brooms=[];S.brooms.push(id);S.broom=id;save();sfx('victoria');
+ chatAdd('Compras la '+b.n.charAt(0).toLowerCase()+b.n.slice(1)+'. Pulsa F para montar en ella.','loot');if(BROOM.on)broomSet(true,true);hud();npcShop()}
+// el puesto de Brisa: tres escobas apoyadas en un soporte de madera
+function broomRack(x,z,ry){try{const y=th(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);const wd=new THREE.MeshStandardMaterial({color:0x6a4a30,roughness:0.9});
+  for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.5,0.14),wd);p.position.set(s*1.1,0.75,0);g.add(p)}
+  const bar=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.12,0.14),wd);bar.position.set(0,1.42,0);g.add(bar);
+  BROOMS.forEach((d,i)=>{const b=broomBuild(d,true);b.scale.setScalar(0.8);b.rotation.set(-1.2,0,0);b.position.set(-0.75+i*0.75,1.45,0.04);g.add(b)});
+  COLL.push([x,z,1.3+PR])}catch(e){console.warn('puesto de escobas',e)}}
 // velocidad según el nivel: nivel 1 = normal, nivel máximo = un 20 % más rápido
 function lvSpd(){return 1+0.2*Math.min(1,Math.max(0,((S&&S.lv)||1)-1)/(MAXLV-1))}
 function updateWorld(dt){let mv=0;if(keys.a)S.ang+=2.2*dt;if(keys.d)S.ang-=2.2*dt;if(BOTHM&&ORB.y){S.ang+=ORB.y;ORB.y=0}if(keys.w||BOTHM)mv=6.7;if(keys.s)mv=-3.71;
  if(JOY.on&&(JOY.x||JOY.y)){S.ang-=JOY.x*2.4*dt;if(Math.abs(JOY.y)>0.2)mv=JOY.y>0?6.7*Math.min(1,JOY.y*1.25):3.71*Math.max(-1,JOY.y*1.25)}
- if(mv){mv*=1.05*lvSpd();const nx=S.x+Math.sin(S.ang)*mv*dt;let nz=S.z+Math.cos(S.ang)*mv*dt;
+ if(mv){mv*=1.05*lvSpd()*broomSpeed();const nx=S.x+Math.sin(S.ang)*mv*dt;let nz=S.z+Math.cos(S.ang)*mv*dt;
   const P={x:nx,z:nz};pushOut(P);islTreePush(P);const q_=mundoMove(S.x,S.z,P.x,P.z);S.x=q_[0];S.z=q_[1]}
  if(JUMP.v||JUMP.h>0){JUMP.v-=20*dt;JUMP.h+=JUMP.v*dt;if(JUMP.h<=0){JUMP.h=0;JUMP.v=0}}
- const hy=walkH(S.x,S.z);hero.position.set(S.x,hy+JUMP.h+(mv&&!JUMP.h?Math.abs(Math.sin(T*10))*0.05:0),S.z);hero.rotation.y=S.ang;animRig(!!mv,dt);
+ const hy=walkH(S.x,S.z);hero.position.set(S.x,hy+JUMP.h+(mv&&!JUMP.h?Math.abs(Math.sin(T*10))*0.05:0),S.z);hero.rotation.y=S.ang;animRig(!!mv,dt);broomUpdate(dt,!!mv);
  if(S.hp<maxHp())S.hp=Math.min(maxHp(),S.hp+maxHp()*0.04*dt);
  if(immune>0)immune-=dt;
  if(!ED.on)for(const en of ENEMIES){if(!en.alive){{const gd=en.mesh.userData.gb;if(gd&&gd.dead&&en.mesh.visible)gd.mixer.update(dt)}if(en.respawn>0){en.respawn-=dt;if(en.respawn<=0)en.respawn=-1}if(en.respawn===-1){en.alive=true;en.mesh.visible=true;en.respawn=0;rollEnemy(en);const gr=en.mesh.userData.gb;if(gr){gr.tok=null;gr.dead=false;gr.lock=false;gbPlay(gr,'standing_relax',{fade:0})}}continue}
@@ -5441,7 +5520,7 @@ function afterGear(){if(S.hp>maxHp())S.hp=maxHp();save();hud();renderBag()}
 
 const mkFoeState=en=>({hp:en.max,max:en.max,shield:0,burn:null,weak:0,frozen:0,immune:0,buff:0,intent:null});
 function useFoe(i){const f=C.foes[i];if(!f)return;C.en=f.en;C.e=f.e}
-function startCombat(en){npcClose();try{ENEMIES.forEach(o=>{if(o!==en&&o.mesh&&Math.hypot(o.x-en.x,o.z-en.z)>30)o.mesh.visible=false})}catch(e){}mode='combat';$('toast').style.opacity=0;$('banner').style.opacity=0;keys.w=keys.s=keys.a=keys.d=false;
+function startCombat(en){npcClose();if(BROOM.on){BROOM.re=true;broomSet(false,true)}try{ENEMIES.forEach(o=>{if(o!==en&&o.mesh&&Math.hypot(o.x-en.x,o.z-en.z)>30)o.mesh.visible=false})}catch(e){}mode='combat';$('toast').style.opacity=0;$('banner').style.opacity=0;keys.w=keys.s=keys.a=keys.d=false;
  const near=(en.def.elite||en.def.boss)?[]:ENEMIES.filter(o=>o!==en&&o.alive&&!o.def.elite&&!o.def.boss).map(o=>[o,Math.hypot(o.x-en.x,o.z-en.z)]).sort((a,b)=>a[1]-b[1]);
  const mate=near.length&&near[0][1]<10?near[0][0]:null; // solo si hay otro monstruo junto a él (10 m): máximo 2
  const list=mate?[en,mate]:[en];
@@ -5890,7 +5969,7 @@ $('nameIn').setAttribute('enterkeyhint','go');$('nameIn').addEventListener('keyd
 $('backBtn').onclick=()=>{$('createM').classList.add('hide');$('titleM').classList.remove('hide');mode='title';titleSave()};
 $('startBtn').onclick=()=>{const n=$('nameIn').value.trim();if(n){try{localStorage.setItem('aethra-name',n)}catch(e){}}if(!n){$('nameErr').textContent='Escribe un nombre para tu aprendiz.';$('nameIn').focus();return}
  S=newState(n,pickR,pickS);S.gtest=GOLD_TEST;S.gzero=GOLD_ZERO;S.look=pickLook.slice();S.hp=maxHp();beginWorld();setTimeout(()=>toast('Bienvenida a la Academia Kerevald. Sigue el camino hacia el bosque.',4200),400)};
-function playSlot(i){const o=loadSave(i);if(!o)return;SLOT=i;S=o;if((S.gtest||0)<GOLD_TEST){S.gtest=GOLD_TEST;S.gold=Math.min(MAXGOLD,(S.gold||0)+400000)}if((S.gzero||0)<GOLD_ZERO){S.gzero=GOLD_ZERO;S.gold=0}if(!(S.hp>0))S.hp=maxHp();S.hp=Math.min(S.hp,maxHp());qMigrate();if(!S.fz){S.fz=1;if(S.z<42)S.z=Math.max(-358,S.z-FS)}if(!S.isl){S.isl=2;if(S.z<-136){const sp=islSpawn(S.z>-234?'cienaga':S.z>-334?'quebradas':'grieta');S.x=sp[0];S.z=sp[1]}}else if(S.isl===1){S.isl=2;if(wPres(S.x,S.z)<0.5){const q=islSpot(...islW((1074.64-S.x)/0.76,(732.12-S.z)/0.76));S.x=q[0];S.z=q[1]}}if(islBlocked(S.x,S.z)){S.z=152;S.x=px(152)}FOGS=null;try{islTilesUpdate(true,S.x,S.z)}catch(e){console.warn('losetas',e)}beginWorld();}
+function playSlot(i){const o=loadSave(i);if(!o)return;SLOT=i;S=o;if((S.gtest||0)<GOLD_TEST){S.gtest=GOLD_TEST;S.gold=Math.min(MAXGOLD,(S.gold||0)+400000)}if((S.gzero||0)<GOLD_ZERO){S.gzero=GOLD_ZERO;S.gold=0}if(!(S.hp>0))S.hp=maxHp();S.hp=Math.min(S.hp,maxHp());qMigrate();if(!S.fz){S.fz=1;if(S.z<42)S.z=Math.max(-358,S.z-FS)}if(!S.isl){S.isl=2;if(S.z<-136){const sp=islSpawn(S.z>-234?'cienaga':S.z>-334?'quebradas':'grieta');S.x=sp[0];S.z=sp[1]}}else if(S.isl===1){S.isl=2;if(wPres(S.x,S.z)<0.5){const q=islSpot(...islW((1074.64-S.x)/0.76,(732.12-S.z)/0.76));S.x=q[0];S.z=q[1]}}if(islBlocked(S.x,S.z)){S.z=152;S.x=px(152)}FOGS=null;try{islTilesUpdate(true,S.x,S.z)}catch(e){console.warn('losetas',e)}BROOM.on=false;BROOM.re=false;if(BROOM.g)BROOM.g.visible=false;(BROOM.trail||[]).forEach(p=>p.s.visible=false);if(S.ride)broomSet(true,true);broomBtn();beginWorld();}
 function beginWorld(){$('titleM').classList.add('hide');if($('chLog')&&!$('chLog').children.length)chatAdd('Bienvenido a Aethra. Pulsa Intro para escribir en el chat.','sys');$('createM').classList.add('hide');$('endM').classList.add('hide');buildHero();makeEnemies();refreshGates();curZone=-1;immune=2;
  camP.x=S.x-Math.sin(S.ang)*9;camP.z=S.z-Math.cos(S.ang)*9;camP.y=walkH(S.x,S.z)+5;camL.x=S.x;camL.y=walkH(S.x,S.z)+2;camL.z=S.z;
  $('hud').classList.remove('hide');mode='world';try{buildNPCs()}catch(e){console.warn('npcs',e)}npcRefresh();hud();save()}
