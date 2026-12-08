@@ -2345,8 +2345,13 @@ function islSpot(x,z){const ok=(a,b)=>!islBlocked(a,b)&&!islColl(a,b,1)&&islH(a,
 // la ciudad: dentro te quedas dentro y fuera no entras, salvo por la puerta sur (como siempre)
 function inCityW(x,z){return (z>=CZ0-2&&z<NZ0-6&&Math.abs(x-px(z))<=CW-1)||(z>=NZ0-6&&z<=NZ1-3&&x>=NX0-NHW+2&&x<=NX0+NHW-2)}
 let lastLockMsg=-9;
-function mundoOK(ox,oz,x,z){if(inCityW(x,z)||islBlocked(x,z))return false;const m=lockMsg(x,z);if(m&&!lockMsg(ox,oz)){if(T-lastLockMsg>3){toast(m,3200);lastLockMsg=T}return false}
- return walkH(x,z)-walkH(ox,oz)<=1.3}
+// en escoba: los ríos y lagos (agua dulce) se cruzan volando; el mar profundo y la Grieta no
+// (los ríos que llegan al mar cuentan como mar en el mapa: por eso se mira la profundidad; el mar abierto es mucho más hondo)
+function islBlockedFly(x,z){if(wPres(x,z)>0.5)return false;const h=islH(x,z),b=islB(x,z);if(h<=-11.9)return true;
+ if(ISL_AGUA.has(b))return h<-3.0&&islDeck(x,z,h)<-3.0;return h<-3.5&&islDeck(x,z,h)<-3.5}
+const islBlockedP=(x,z)=>typeof BROOM!=='undefined'&&BROOM.on?islBlockedFly(x,z):islBlocked(x,z);
+function mundoOK(ox,oz,x,z){if(inCityW(x,z)||islBlockedP(x,z))return false;const m=lockMsg(x,z);if(m&&!lockMsg(ox,oz)){if(T-lastLockMsg>3){toast(m,3200);lastLockMsg=T}return false}
+ const fly=typeof BROOM!=='undefined'&&BROOM.on,hh=(a,b)=>fly?Math.max(walkH(a,b),0.3):walkH(a,b);return hh(x,z)-hh(ox,oz)<=1.3}
 function mundoMove(ox,oz,nx,nz){
  if(inCityW(ox,oz)){if(nz>=CZ0-2){nz=Math.min(nz,NZ1-3);const xb=walkBounds(nz);nx=clamp(nx,xb[0],xb[1])}return[nx,nz]}
  if(inCityW(nx,nz)&&oz<CZ0-2&&nz<CZ0+3&&Math.abs(nx-px(nz))<CW-1)return[nx,nz];
@@ -2437,11 +2442,18 @@ function islTileVeg(t){const V=ISL.vg;if(!V)return null;const A=V.GARR,L0={};for
  add(V.trunkGeo,V.barkM,tr,true);add(V.canopyGeo,V.leafM,core(ca),true);add(V.cardGeo,V.cardM,card(ca),false);add(V.pineGeo,V.pineCoreM,pc,true);add(V.whorlGeo,V.pineM,pi,false);
  add(V.hangGeo,V.willowM,ha,false);add(V.deadGeo,V.deadM,de,false);add(V.branchGeo,V.barkM,br,true);add(V.rockGeo,V.rockM,ro,true);add(V.canopyGeo,V.leafM,core(bu),true);add(V.cardGeo,V.cardM,card(bu),false);
  add(G.octa,V.crysM,cr,true);add(V.palm.t,V.palmTM,palms.map(q=>{const c=q.slice();c[9]=0xffffff;return c}),true);add(V.palm.c,V.palmCM,palms,true);
+ // lo que tapa la vista (para que la cámara se acerque al personaje en vez de meterse en las copas): [x, z, y abajo, y arriba, radio]
+ {const K=[];ca.forEach(q=>{const r=Math.max(q[3],q[5]);K.push(q[0],q[2],q[1]-r*0.8,q[1]+r*0.8,r*0.85)});pi.forEach(q=>{const r=Math.max(q[3],q[5]);K.push(q[0],q[2],q[1]-q[4]*0.5,q[1]+q[4]*0.5,r*0.75)});
+  tr.forEach(q=>K.push(q[0],q[2],q[1],q[1]+q[4],0.42*Math.max(q[3],q[5])*1.3));ro.forEach(q=>{const r=Math.max(q[3],q[5]);if(r>1.2)K.push(q[0],q[2],q[1],q[1]+q[4],r*0.9)});
+  bu.forEach(q=>{const r=Math.max(q[3],q[5]);K.push(q[0],q[2],q[1]-r*0.6,q[1]+r*0.6,r*0.8)});t.cam=new Float32Array(K)}
  // troncos y rocas grandes: no se pueden atravesar
  const col=new Map(),put=(x,z,r)=>{const c=[x,z,r];for(let a=Math.floor((x-r)/8);a<=Math.floor((x+r)/8);a++)for(let b=Math.floor((z-r)/8);b<=Math.floor((z+r)/8);b++){const k=a+','+b;let l=col.get(k);if(!l)col.set(k,l=[]);l.push(c)}};
  tr.forEach(q=>put(q[0],q[2],0.4*Math.max(q[3],q[5])+PR));ro.forEach(q=>{const m=Math.max(q[3],q[5]);if(m>0.6)put(q[0],q[2],0.92*m+PR)});cr.forEach(q=>{if(q[3]>0.3)put(q[0],q[2],q[3]+PR)});palms.forEach(q=>put(q[0],q[2],0.3*q[3]+PR));
  scene.add(g);return{g,col}}
-function islTileFree(t,k){const g=t[k];if(!g)return;scene.remove(g);
+function islCamPush(C,x0,x1,z0,z1){if(!ISL.tmap)return;const T=32*ISL.h,i0=Math.floor((ISL.X0-x1)/T),i1=Math.floor((ISL.X0-x0)/T),j0=Math.floor((ISL.Z0-z1)/T),j1=Math.floor((ISL.Z0-z0)/T);
+ for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const t=ISL.tmap.get(i+','+j);if(!t||!t.cam||!t.veg)continue;const A=t.cam;
+  for(let k=0;k<A.length;k+=5){const x=A[k],z=A[k+1];if(x<x0||x>x1||z<z0||z>z1)continue;C.push(x,z,A[k+2],A[k+3],A[k+4]+0.25)}}}
+function islTileFree(t,k){const g=t[k];if(!g)return;scene.remove(g);if(k==='veg')t.cam=null;
  g.traverse(o=>{if(o.isInstancedMesh){if(o.dispose)o.dispose()}else if(o.isMesh&&o.geometry)o.geometry.dispose()});t[k]=null;if(k==='veg')t.col=null}
 // cada fotograma: crea las losetas cercanas (poco a poco) y borra las lejanas
 const ISL_PM=new THREE.Matrix4(),ISL_FR=new THREE.Frustum();
@@ -4401,7 +4413,7 @@ function mergeStatic(root,skip){root.updateMatrixWorld(true);const inv=new THREE
  kill.forEach(o=>o.parent&&o.parent.remove(o));
  G.forEach(e=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(e.N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(e.U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(e.C,3));g.computeBoundingSphere();
   const me=new THREE.Mesh(g,e.m);me.castShadow=e.cs;me.receiveShadow=true;root.add(me)});return kill.length}
-function buildNPCs(){if(NPCL.length||!S)return;broomRack(BRISA.rx,BRISA.rz,BRISA.rr);let TX=null;
+function buildNPCs(){if(NPCL.length||!S)return;broomRack(BRISA.rx,BRISA.rz,BRISA.rr);waypBuild();let TX=null;
  try{TX={av:npcTexMark('!','#FFF6B0','#F0A800'),ready:npcTexMark('?','#FFF6B0','#F0A800'),act:npcTexMark('?','#F4F4F4','#8C8C8C')}}catch(e){}
  for(const d of NPCS){const x=d.x!=null?d.x:px(d.z)+d.u,z=d.z;let m=null,r=null;
   const sv={S,hero,rig,heroOrb,heroLight};
@@ -4624,7 +4636,7 @@ let MMZ=100;function drawMap(){const W=mapCv.width,H=mapCv.height,k=W/(MMZ+=((wP
  ENEMIES.forEach(e=>{if(!e.alive||e.def.boss||e.def.elite)return;const[a,b]=tx(e.x,e.z);mg.fillStyle='#2a1608';mg.beginPath();mg.arc(a,b,5.2*u,0,7);mg.fill();mg.fillStyle='#FF6B5A';mg.beginPath();mg.arc(a,b,3.6*u,0,7);mg.fill()});
  ENEMIES.forEach(e=>{if(!e.alive||!(e.def.boss||e.def.elite))return;const[a,b]=tx(e.x,e.z);icSkull(mg,a,b,7*u,e.def.boss?'#FF9A8A':'#FFF2D0')});
  NPCL.forEach(n=>{if(!n.st||n.st==='act')return;const[a,b]=tx(n.x,n.z);mg.font=`900 ${16*u}px Georgia,serif`;mg.textAlign='center';mg.textBaseline='middle';mg.lineJoin='round';mg.lineWidth=4*u;mg.strokeStyle='#2a1406';const ch=n.st==='ready'?'?':'!';mg.strokeText(ch,a,b);mg.fillStyle='#FFD21E';mg.fillText(ch,a,b)});
- const vg=mg.createRadialGradient(W/2,H/2,W*0.3,W/2,H/2,W/2);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.5)');mg.fillStyle=vg;mg.fillRect(0,0,W,H);
+ waypMini(mg,tx,u);const vg=mg.createRadialGradient(W/2,H/2,W*0.3,W/2,H/2,W/2);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.5)');mg.fillStyle=vg;mg.fillRect(0,0,W,H);
  icArrow(mg,W/2,H/2,-Math.atan2(Math.sin(S.ang),Math.cos(S.ang)),9*u);mg.restore()}
 /* ---------- mapa grande ---------- */
 let WM=null;
@@ -4856,7 +4868,7 @@ function wmDrawAethra(c,g){const{W,H,d}=WM,tr=window.trText||(x=>x);g.setTransfo
   g.beginPath();if(g.roundRect)g.roundRect(a-pw/2,b-ph/2,pw,ph,ph/2);else g.rect(a-pw/2,b-ph/2,pw,ph);g.fill();g.stroke();
   g.fillStyle=z.ok?'#fbeccb':'rgba(235,225,205,.75)';g.fillText(t,a+(z.ok?0:fs*0.55),b+1);
   if(!z.ok){const lx=a-tw/2-fs*0.45,ly=b+1,u=fs*0.32;g.fillStyle='rgba(235,225,205,.75)';g.fillRect(lx-u,ly-u*0.2,u*2,u*1.5);g.strokeStyle='rgba(235,225,205,.75)';g.lineWidth=fs*0.1;g.beginPath();g.arc(lx,ly-u*0.25,u*0.65,Math.PI,0);g.stroke()}}
- wmBosses(g,P,fs);const enCiudad=inCityW(S.x,S.z),[px0,py0]=P(...islM(S.x,S.z)),pul=1+Math.sin(WM.t*4)*0.18,R=fs*0.62;
+ wmWayp(g,P,fs);wmBosses(g,P,fs);const enCiudad=inCityW(S.x,S.z),[px0,py0]=P(...islM(S.x,S.z)),pul=1+Math.sin(WM.t*4)*0.18,R=fs*0.62;
  icArrow(g,px0,py0,-Math.atan2(Math.sin(S.ang),Math.cos(S.ang)),R*1.5);
  g.font=`700 ${Math.round(fs*0.8)}px Georgia,serif`;g.lineWidth=4;g.strokeStyle='#2a1406';const ya=tr('Estás aquí');g.strokeText(ya,px0,py0-R*2.6);g.fillStyle='#FFD21E';g.fillText(ya,px0,py0-R*2.6);
  if(!enCiudad){WM.acad=P(...WMA.acad);if(WM.hov){g.beginPath();g.arc(WM.acad[0],WM.acad[1],26,0,Math.PI*2);g.strokeStyle='#FFD21E';g.lineWidth=2.5;g.stroke()}}
@@ -4973,16 +4985,16 @@ function setFog(z){const a=smooth(125,140,z),sw=wSw(z),br=wBr(z),fw=Math.max(0,1
 // la cámara se acerca al personaje si hay árboles, arbustos o rocas entre los dos (así nunca lo pierdes de vista)
 const CAMF={f:1};const CAMK={core:0.8,cards:0.62,trunk:1.3,pine:0.75,pinecore:0.9,hang:0.7,deadc:0.5,bush:0.8,rock:0.9};
 function camFoliage(ax,ay,az,bx,by,bz,dt){const N=28,x0=Math.min(ax,bx)-8,x1=Math.max(ax,bx)+8,z0=Math.min(az,bz)-8,z1=Math.max(az,bz)+8,C=[];
- for(const o of OCC){const k=CAMK[o.kind];if(!k)continue;for(let i=0,n=o.cx.length;i<n;i++){const r=o.rad[i];if(!r)continue;const x=o.cx[i],z=o.cz[i];if(x<x0||x>x1||z<z0||z>z1)continue;C.push(x,z,o.y0[i],o.y1[i],r*k+0.25)}}
+ for(const o of OCC){const k=CAMK[o.kind];if(!k)continue;for(let i=0,n=o.cx.length;i<n;i++){const r=o.rad[i];if(!r)continue;const x=o.cx[i],z=o.cz[i];if(x<x0||x>x1||z<z0||z>z1)continue;C.push(x,z,o.y0[i],o.y1[i],r*k+0.25)}}islCamPush(C,x0,x1,z0,z1);
  let f=1;if(C.length){for(let s_=2;s_<=N;s_++){const t=s_/N,px_=ax+(bx-ax)*t,py=ay+(by-ay)*t,pz=az+(bz-az)*t;let hit=false;
    for(let j=0;j<C.length;j+=5){const dx=px_-C[j],dz=pz-C[j+1],dy=py<C[j+2]?C[j+2]-py:py>C[j+3]?py-C[j+3]:0,rr=C[j+4];if(dx*dx+dz*dz+dy*dy<rr*rr){hit=true;break}}
    if(hit){f=Math.max(0.12,(s_-1.5)/N);break}}}
  CAMF.f=f<CAMF.f?f:Math.min(f,CAMF.f+dt*0.8);return CAMF.f}
 // ===== ESCOBAS MÁGICAS: se compran a Brisa Vientoalto (mercado de Kerevald) y se montan con la tecla F =====
 const BROOMS=[
- {id:'abedul',n:'Escoba de abedul',d:'Sencilla y ligera. Ideal para empezar a volar.',sp:0.4,lv:1,price:2000,col:0xC9A46A,br:0xE3C27A,gl:0x9FD8FF},
- {id:'roble',n:'Escoba de roble encantado',d:'Madera de Verdalia con runas que brillan en verde.',sp:0.7,lv:10,price:15000,col:0x6E4A2A,br:0xB98A4A,gl:0x8CF08C},
- {id:'tormenta',n:'Escoba de la tormenta',d:'Deja una estela de chispas moradas. La más rápida de Kerevald.',sp:1.0,lv:20,price:60000,col:0x2E2238,br:0x5A4670,gl:0xC58CFF}];
+ {id:'abedul',n:'Escoba de abedul',d:'Sencilla y ligera. Ideal para empezar a volar.',sp:0.6,lv:1,price:2000,col:0xC9A46A,br:0xE3C27A,gl:0x9FD8FF},
+ {id:'roble',n:'Escoba de roble encantado',d:'Madera de Verdalia con runas que brillan en verde.',sp:1.0,lv:10,price:15000,col:0x6E4A2A,br:0xB98A4A,gl:0x8CF08C},
+ {id:'tormenta',n:'Escoba de la tormenta',d:'Deja una estela de chispas moradas. La más rápida de Kerevald.',sp:1.5,lv:20,price:60000,col:0x2E2238,br:0x5A4670,gl:0xC58CFF}];
 const BROOM={on:false,g:null,id:null,t:0,re:false,trail:null};
 const broomDef=id=>BROOMS.find(b=>b.id===id);
 function broomOwned(){return S&&Array.isArray(S.brooms)?S.brooms:[]}
@@ -5003,14 +5015,15 @@ function broomSet(on,quiet){
   const def=broomDef(id);if(BROOM.g&&BROOM.id!==id){scene.remove(BROOM.g);BROOM.g=null;(BROOM.trail||[]).forEach(p=>scene.remove(p.s));BROOM.trail=null}
   if(!BROOM.g){BROOM.g=broomBuild(def);scene.add(BROOM.g);BROOM.trail=broomTrail(def);BROOM.id=id}
   BROOM.g.visible=true;BROOM.on=true;S.ride=1;if(!quiet){sfx('carta');toast('Subes a la '+def.n.charAt(0).toLowerCase()+def.n.slice(1)+'. Pulsa F para bajar.',2200)}}
- else{BROOM.on=false;if(S)S.ride=0;if(BROOM.g)BROOM.g.visible=false;(BROOM.trail||[]).forEach(p=>{p.s.visible=false;p.a=0});if(!quiet)toast('Bajas de la escoba.',1500)}
+ else{if(!quiet&&S&&wPres(S.x,S.z)<0.5&&islBlocked(S.x,S.z)){toast('No puedes bajar de la escoba encima del agua.',2200);return}BROOM.on=false;if(S)S.ride=0;if(BROOM.g)BROOM.g.visible=false;(BROOM.trail||[]).forEach(p=>{p.s.visible=false;p.a=0});if(!quiet)toast('Bajas de la escoba.',1500)}
  broomBtn()}
 function broomUse(id){if(!broomOwned().includes(id))return;S.broom=id;save();if(BROOM.on)broomSet(true,true);npcShop()}
 function broomSpeed(){const d=BROOM.on&&broomDef(BROOM.id);return d?1+d.sp:1}
 // cada fotograma (después de colocar al personaje): la escoba flota bajo sus pies
 function broomUpdate(dt,moving){if(BROOM.re&&mode==='world'&&!C){BROOM.re=false;broomSet(true,true)} // tras un combate vuelves a subir
  if(!BROOM.on||!BROOM.g)return;BROOM.t+=dt;const b=BROOM.g,bob=Math.sin(BROOM.t*2.6)*0.07;
- hero.position.y+=0.55+bob;b.position.set(hero.position.x,hero.position.y-0.04,hero.position.z);b.rotation.set(moving?-0.06:0,hero.rotation.y,Math.sin(BROOM.t*1.7)*0.04,'YXZ');
+ hero.position.y+=bob; // la altura de vuelo (y sobre el agua) ya viene puesta en updateWorld
+b.position.set(hero.position.x,hero.position.y-0.04,hero.position.z);b.rotation.set(moving?-0.06:0,hero.rotation.y,Math.sin(BROOM.t*1.7)*0.04,'YXZ');
  const gl=b.userData.gl;if(gl)gl.material.opacity=0.26+Math.sin(BROOM.t*5)*0.08;
  const tr=BROOM.trail;if(tr){const bx=b.position.x-Math.sin(hero.rotation.y)*1.9,bz=b.position.z-Math.cos(hero.rotation.y)*1.9,by=b.position.y;
   for(let i=tr.length-1;i>0;i--){const p=tr[i],q=tr[i-1];p.x=q.x;p.y=q.y;p.z=q.z;p.a=q.a*0.86}
@@ -5038,6 +5051,58 @@ function broomRack(x,z,ry){try{const y=th(x,z),g=new THREE.Group();g.position.se
   const bar=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.12,0.14),wd);bar.position.set(0,1.42,0);g.add(bar);
   BROOMS.forEach((d,i)=>{const b=broomBuild(d,true);b.scale.setScalar(0.8);b.rotation.set(-1.2,0,0);b.position.set(-0.75+i*0.75,1.45,0.04);g.add(b)});
   COLL.push([x,z,1.3+PR])}catch(e){console.warn('puesto de escobas',e)}}
+// ===== PIEDRAS DE VIAJE: una en cada región. Al acercarte queda descubierta y desde el mapa (M) puedes viajar a ella al instante =====
+const WAYP=[
+ {id:'kerevald',n:'Academia Kerevald',at:()=>[px(150)+5,150],free:1},
+ {id:'verdalia',n:'Bosque de Verdalia',at:()=>[px(64)+5,64]},
+ {id:'itzalan',n:'Itzalán',at:()=>islSpot(...islW(805,768))},
+ {id:'cumbres',n:'Cumbres de Escarcha',at:()=>islSpot(...islW(...islCmp(880,332)))},
+ {id:'hondaroca',n:'Hondaroca',at:()=>islSpot(...islW(...islCmp(2046,522)))},
+ {id:'cienaga',n:'Ciénaga de Brumanegra',at:()=>islSpawn('cienaga')},
+ {id:'quebradas',n:'Tierras Quebradas',at:()=>islSpawn('quebradas')},
+ {id:'grieta',n:'La Grieta',at:()=>islSpawn('grieta')}];
+const WPC=0x6FD8FF,WPOFF=0x5A6470;
+const waypKnown=w=>!!(w.free||(S&&S.wp&&S.wp[w.id]));
+// las piedras en 3D: un obelisco con un anillo de runas que gira (gris si aún no la has descubierto)
+function waypBuild(){for(const w of WAYP){try{const[x,z]=w.at();w.x=x;w.z=z;const y=th(x,z),g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+  const st=new THREE.MeshStandardMaterial({color:0x6c6a72,roughness:0.9});
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.6,0.4,8),st);base.position.y=0.05;g.add(base);
+  const ob=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.72,3.2,4),st);ob.rotation.y=Math.PI/4;ob.position.y=1.85;g.add(ob);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(0.46,0.6,4),st);cap.rotation.y=Math.PI/4;cap.position.y=3.75;g.add(cap);
+  const rm=new THREE.MeshStandardMaterial({color:WPOFF,emissive:WPOFF,emissiveIntensity:0.4,roughness:0.4});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.0,0.07,8,32),rm);ring.rotation.x=Math.PI/2;ring.position.y=2.2;g.add(ring);
+  const gem=new THREE.Mesh(new THREE.OctahedronGeometry(0.22),rm);gem.position.y=4.35;g.add(gem);
+  const gl=new THREE.Sprite(new THREE.SpriteMaterial({color:WPC,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.set(3.2,3.2,1);gl.position.y=2.4;g.add(gl);
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  w.g=g;w.ring=ring;w.gem=gem;w.rm=rm;w.gl=gl;COLL.push([x,z,1.5+PR]);waypLook(w)}catch(e){console.warn('piedra de viaje',w.id,e)}}}
+function waypLook(w){if(!w.rm)return;const on=waypKnown(w);w.rm.color.setHex(on?WPC:WPOFF);w.rm.emissive.setHex(on?WPC:WPOFF);w.rm.emissiveIntensity=on?1.1:0.35;w.gl.material.opacity=on?0.35:0}
+// cada fotograma: los anillos giran y, al acercarte a una piedra nueva, queda descubierta
+function waypUpdate(dt){if(!S)return;for(const w of WAYP){if(!w.g)continue;w.ring.rotation.z+=dt*(waypKnown(w)?0.9:0.2);w.gem.rotation.y+=dt*1.5;w.gem.position.y=4.35+Math.sin(T*2+w.x)*0.08;
+  if(!waypKnown(w)&&Math.hypot(S.x-w.x,S.z-w.z)<7){if(!S.wp)S.wp={};S.wp[w.id]=1;waypLook(w);save();sfx('victoria');
+   toast('Piedra de viaje descubierta: '+w.n+'. Ya puedes viajar aquí desde el mapa (M).',4200);chatAdd('Piedra de viaje descubierta: '+w.n+'.','loot')}}}
+// viajar a una piedra descubierta
+function waypGo(id){const w=WAYP.find(o=>o.id===id);if(!w||!S||w.x==null)return;if(!waypKnown(w)){toast('Aún no has descubierto la piedra de viaje de '+w.n+'.',2600);return}
+ closeWorldMap();let tx=w.x+Math.sin(0.6)*3.2,tz=w.z-Math.cos(0.6)*3.2;if(wPres(tx,tz)<0.5)[tx,tz]=islSpot(tx,tz);else{const P={x:tx,z:tz};pushOut(P);tx=P.x;tz=P.z}
+ S.x=tx;S.z=tz;S.ang=Math.atan2(w.x-tx,w.z-tz)+Math.PI;immune=3;FOGS=null;try{islTilesUpdate(true,S.x,S.z)}catch(e){}
+ const hy=walkH(S.x,S.z);hero.position.set(S.x,hy,S.z);camP.x=S.x-Math.sin(S.ang)*9;camP.y=hy+6;camP.z=S.z-Math.cos(S.ang)*9;camL.x=S.x+Math.sin(S.ang)*5;camL.y=hy+2;camL.z=S.z+Math.cos(S.ang)*5;ORB.y=ORB.p=0;
+ sfx('carta');save();hud();toast('Viajas a: '+w.n+'.',2400);chatAdd('Viajas a: '+w.n+'.','sys')}
+// el mapa grande: las piedras (azules si están descubiertas) y los rótulos de las tierras se pueden pulsar para viajar
+function wmWayp(g,P,fs){const tr=window.trText||(x=>x);WM.wp=[];g.save();g.font=`700 ${fs}px "IM Fell English",Georgia,serif`;
+ for(const w of WAYP){if(w.x==null)continue;const on=waypKnown(w),[a,b]=P(...islM(w.x,w.z)),r=fs*0.5,hov=WM.hovW===w.id;
+  const zo=WMA.zonas.find(z=>z.n===w.n);let rect=null;if(zo){const[za,zb]=P(zo.x,zo.y),ww=g.measureText(tr(zo.n)).width+fs*1.2,hh=fs*1.7;rect=[za-ww/2,zb-hh/2,za+ww/2,zb+hh/2]}
+  WM.wp.push({id:w.id,on,a,b,r:Math.max(r*1.6,12),rect});
+  g.beginPath();g.arc(a,b,r*(hov?1.45:1)*1.6,0,7);g.fillStyle=on?'rgba(111,216,255,.25)':'rgba(30,30,40,.25)';g.fill();
+  g.beginPath();g.moveTo(a,b-r*1.25);g.lineTo(a+r*0.8,b);g.lineTo(a,b+r*1.25);g.lineTo(a-r*0.8,b);g.closePath();g.fillStyle=on?'#6FD8FF':'#8a8f99';g.fill();g.lineWidth=2;g.strokeStyle=on?'#0d3550':'#2a2a30';g.stroke();
+  if(hov&&rect){g.lineWidth=2.5;g.strokeStyle=on?'#6FD8FF':'#c9c3b8';g.strokeRect(rect[0]-3,rect[1]-3,rect[2]-rect[0]+6,rect[3]-rect[1]+6)}
+  if(hov){const t=on?tr('Viajar a')+' '+tr(w.n):tr('Piedra de viaje sin descubrir');g.font=`700 ${Math.round(fs*0.72)}px "Alegreya Sans",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.strokeStyle='rgba(10,8,16,.9)';
+   const ty=b+r*2.6;g.strokeText(t,a,ty);g.fillStyle=on?'#BFEFFF':'#e0dbd0';g.fillText(t,a,ty);g.font=`700 ${fs}px "IM Fell English",Georgia,serif`}}
+ g.restore()}
+function wmWaypHit(e){if(!WM||!WM.wp)return null;const r=$('wmapC').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ for(const p of WM.wp){if(Math.hypot(x-p.a,y-p.b)<p.r)return p;const q=p.rect;if(q&&x>q[0]&&x<q[2]&&y>q[1]&&y<q[3])return p}return null}
+setTimeout(()=>$('wmapC').addEventListener('mousemove',e=>{if(!WM||WM.view!=='aethra')return;const p=wmWaypHit(e);WM.hovW=p?p.id:null;if(p)$('wmapC').style.cursor='var(--curP)'}),0); // después de los demás, para que el cursor no se pise
+$('wmapC').addEventListener('click',e=>{if(!WM||WM.view!=='aethra')return;const p=wmWaypHit(e);if(!p)return;e.stopPropagation();e.stopImmediatePropagation();sfx('clic');waypGo(p.id)},true);
+// el minimapa: las piedras descubiertas, en azul
+function waypMini(mg,tx,u){for(const w of WAYP){if(w.x==null||!waypKnown(w))continue;const[a,b]=tx(w.x,w.z);mg.beginPath();mg.moveTo(a,b-6*u);mg.lineTo(a+4*u,b);mg.lineTo(a,b+6*u);mg.lineTo(a-4*u,b);mg.closePath();mg.fillStyle='#6FD8FF';mg.fill();mg.lineWidth=1.5*u;mg.strokeStyle='#0d3550';mg.stroke()}}
 // velocidad según el nivel: nivel 1 = normal, nivel máximo = un 20 % más rápido
 function lvSpd(){return 1+0.2*Math.min(1,Math.max(0,((S&&S.lv)||1)-1)/(MAXLV-1))}
 function updateWorld(dt){let mv=0;if(keys.a)S.ang+=2.2*dt;if(keys.d)S.ang-=2.2*dt;if(BOTHM&&ORB.y){S.ang+=ORB.y;ORB.y=0}if(keys.w||BOTHM)mv=6.7;if(keys.s)mv=-3.71;
@@ -5045,7 +5110,7 @@ function updateWorld(dt){let mv=0;if(keys.a)S.ang+=2.2*dt;if(keys.d)S.ang-=2.2*d
  if(mv){mv*=1.05*lvSpd()*broomSpeed();const nx=S.x+Math.sin(S.ang)*mv*dt;let nz=S.z+Math.cos(S.ang)*mv*dt;
   const P={x:nx,z:nz};pushOut(P);islTreePush(P);const q_=mundoMove(S.x,S.z,P.x,P.z);S.x=q_[0];S.z=q_[1]}
  if(JUMP.v||JUMP.h>0){JUMP.v-=20*dt;JUMP.h+=JUMP.v*dt;if(JUMP.h<=0){JUMP.h=0;JUMP.v=0}}
- const hy=walkH(S.x,S.z);hero.position.set(S.x,hy+JUMP.h+(mv&&!JUMP.h?Math.abs(Math.sin(T*10))*0.05:0),S.z);hero.rotation.y=S.ang;animRig(!!mv,dt);broomUpdate(dt,!!mv);
+ const hy=BROOM.on?Math.max(walkH(S.x,S.z),0.3)+0.55:walkH(S.x,S.z);hero.position.set(S.x,hy+JUMP.h+(mv&&!JUMP.h?Math.abs(Math.sin(T*10))*0.05:0),S.z);hero.rotation.y=S.ang;animRig(!!mv,dt);broomUpdate(dt,!!mv);waypUpdate(dt);
  if(S.hp<maxHp())S.hp=Math.min(maxHp(),S.hp+maxHp()*0.04*dt);
  if(immune>0)immune-=dt;
  if(!ED.on)for(const en of ENEMIES){if(!en.alive){{const gd=en.mesh.userData.gb;if(gd&&gd.dead&&en.mesh.visible)gd.mixer.update(dt)}if(en.respawn>0){en.respawn-=dt;if(en.respawn<=0)en.respawn=-1}if(en.respawn===-1){en.alive=true;en.mesh.visible=true;en.respawn=0;rollEnemy(en);const gr=en.mesh.userData.gb;if(gr){gr.tok=null;gr.dead=false;gr.lock=false;gbPlay(gr,'standing_relax',{fade:0})}}continue}
@@ -5969,7 +6034,7 @@ $('nameIn').setAttribute('enterkeyhint','go');$('nameIn').addEventListener('keyd
 $('backBtn').onclick=()=>{$('createM').classList.add('hide');$('titleM').classList.remove('hide');mode='title';titleSave()};
 $('startBtn').onclick=()=>{const n=$('nameIn').value.trim();if(n){try{localStorage.setItem('aethra-name',n)}catch(e){}}if(!n){$('nameErr').textContent='Escribe un nombre para tu aprendiz.';$('nameIn').focus();return}
  S=newState(n,pickR,pickS);S.gtest=GOLD_TEST;S.gzero=GOLD_ZERO;S.look=pickLook.slice();S.hp=maxHp();beginWorld();setTimeout(()=>toast('Bienvenida a la Academia Kerevald. Sigue el camino hacia el bosque.',4200),400)};
-function playSlot(i){const o=loadSave(i);if(!o)return;SLOT=i;S=o;if((S.gtest||0)<GOLD_TEST){S.gtest=GOLD_TEST;S.gold=Math.min(MAXGOLD,(S.gold||0)+400000)}if((S.gzero||0)<GOLD_ZERO){S.gzero=GOLD_ZERO;S.gold=0}if(!(S.hp>0))S.hp=maxHp();S.hp=Math.min(S.hp,maxHp());qMigrate();if(!S.fz){S.fz=1;if(S.z<42)S.z=Math.max(-358,S.z-FS)}if(!S.isl){S.isl=2;if(S.z<-136){const sp=islSpawn(S.z>-234?'cienaga':S.z>-334?'quebradas':'grieta');S.x=sp[0];S.z=sp[1]}}else if(S.isl===1){S.isl=2;if(wPres(S.x,S.z)<0.5){const q=islSpot(...islW((1074.64-S.x)/0.76,(732.12-S.z)/0.76));S.x=q[0];S.z=q[1]}}if(islBlocked(S.x,S.z)){S.z=152;S.x=px(152)}FOGS=null;try{islTilesUpdate(true,S.x,S.z)}catch(e){console.warn('losetas',e)}BROOM.on=false;BROOM.re=false;if(BROOM.g)BROOM.g.visible=false;(BROOM.trail||[]).forEach(p=>p.s.visible=false);if(S.ride)broomSet(true,true);broomBtn();beginWorld();}
+function playSlot(i){const o=loadSave(i);if(!o)return;SLOT=i;S=o;if((S.gtest||0)<GOLD_TEST){S.gtest=GOLD_TEST;S.gold=Math.min(MAXGOLD,(S.gold||0)+400000)}if((S.gzero||0)<GOLD_ZERO){S.gzero=GOLD_ZERO;S.gold=0}if(!(S.hp>0))S.hp=maxHp();S.hp=Math.min(S.hp,maxHp());qMigrate();if(!S.fz){S.fz=1;if(S.z<42)S.z=Math.max(-358,S.z-FS)}if(!S.isl){S.isl=2;if(S.z<-136){const sp=islSpawn(S.z>-234?'cienaga':S.z>-334?'quebradas':'grieta');S.x=sp[0];S.z=sp[1]}}else if(S.isl===1){S.isl=2;if(wPres(S.x,S.z)<0.5){const q=islSpot(...islW((1074.64-S.x)/0.76,(732.12-S.z)/0.76));S.x=q[0];S.z=q[1]}}if(islBlocked(S.x,S.z)&&!(S.ride&&Array.isArray(S.brooms)&&S.brooms.length&&!islBlockedFly(S.x,S.z))){S.z=152;S.x=px(152)}FOGS=null;WAYP.forEach(waypLook);try{islTilesUpdate(true,S.x,S.z)}catch(e){console.warn('losetas',e)}BROOM.on=false;BROOM.re=false;if(BROOM.g)BROOM.g.visible=false;(BROOM.trail||[]).forEach(p=>p.s.visible=false);if(S.ride)broomSet(true,true);broomBtn();beginWorld();}
 function beginWorld(){$('titleM').classList.add('hide');if($('chLog')&&!$('chLog').children.length)chatAdd('Bienvenido a Aethra. Pulsa Intro para escribir en el chat.','sys');$('createM').classList.add('hide');$('endM').classList.add('hide');buildHero();makeEnemies();refreshGates();curZone=-1;immune=2;
  camP.x=S.x-Math.sin(S.ang)*9;camP.z=S.z-Math.cos(S.ang)*9;camP.y=walkH(S.x,S.z)+5;camL.x=S.x;camL.y=walkH(S.x,S.z)+2;camL.z=S.z;
  $('hud').classList.remove('hide');mode='world';try{buildNPCs()}catch(e){console.warn('npcs',e)}npcRefresh();hud();save()}
