@@ -4246,6 +4246,18 @@ addSp('cultista',5,-70,-150);addSp('golem',4,-80,-150);SP.push({k:'senor',z:SZ(-
   if(!b)b=[s.x+3,s.z];SP.push({k:s.k,x:b[0],z:b[1],lead:i})}Math.random=R0}
 // los compañeros de los enemigos de la isla también son de la isla (y no se quedan en el agua)
 SP.forEach(s=>{if(s.lead!=null&&SP[s.lead]&&SP[s.lead].isl){s.isl=1;if(islBlocked(s.x,s.z)){s.x=SP[s.lead].x+2;s.z=SP[s.lead].z}}});
+// más enemigos en la Ciénaga de Brumanegra: 30 grupos de dos (sapos, espectros cerca del agua y ogros), repartidos por toda la ciénaga.
+// Van al final de la lista, así las partidas guardadas no cambian.
+{const R0=Math.random;seedR(7007);const W=ISL.GW,pts=SP.filter(s=>s.isl).map(s=>[s.x,s.z]),CA=[];
+ for(let j=2;j<ISL.GH-2;j++)for(let i=2;i<W-2;i++){const id=j*W+i;if(ISL.R[id]!==5||ISL.H[id]<0.3||![10,3,4].includes(ISL.B[id])||(i*4<1880&&j*4>1190))continue;   // solo tierra de ciénaga (no las grietas rojas del borde)
+  let ag=0;for(const o of [1,-1,W,-W,2,-2,2*W,-2*W])if(ISL_AGUA.has(ISL.B[id+o]))ag++;CA.push([i,j,ag])}
+ const T=['sapo','sapo','espectro','espectro','ogro','ogro'],ok=(x,z,md)=>!islBlocked(x,z)&&!islColl(x,z,2)&&pts.every(p=>Math.hypot(p[0]-x,p[1]-z)>=md);
+ let n=0;for(let t=0;t<8000&&n<30&&CA.length;t++){const c=CA[Math.floor(Math.random()*CA.length)],x=ISL.X0-(c[0]+Math.random())*ISL.D,z=ISL.Z0-(c[1]+Math.random())*ISL.D;
+  if(!ok(x,z,t<5000?80:55))continue;
+  const k=c[2]>=2&&Math.random()<0.6?'espectro':T[Math.floor(Math.random()*T.length)],q=islSpot(x,z),i0=SP.length;SP.push({k,x:q[0],z:q[1],isl:1});pts.push(q);
+  const a=Math.random()*6.283,r=2.5+Math.random();let fx=q[0]+Math.sin(a)*r,fz=q[1]+Math.cos(a)*r;if(islBlocked(fx,fz)){fx=q[0]+2;fz=q[1]}
+  SP.push({k,x:fx,z:fz,lead:i0,isl:1});n++}
+ Math.random=R0}
 function stats(def,lv){let hp=18+lv*8,atk=3+lv*1.4;if(def.elite){hp*=2.1;atk*=1.1}if(def.boss){hp*=2.3;atk*=0.9}return {max:Math.round(hp),atk}}
 // color del nivel según lo difícil que es para ti (como en WoW): gris muy fácil, verde fácil, amarillo igualado, naranja difícil, rojo muy peligroso
 function lvCol(lv){const d=lv-((S&&S.lv)||1);return d>=5?'#FF3B30':d>=3?'#FF8C2E':d>=-2?'#FFD23F':d>=-5?'#5BD96A':'#A8A8A8'}
