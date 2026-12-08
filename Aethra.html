@@ -1074,6 +1074,15 @@ input[type=text]{font:inherit;font-size:16px;background:#0E0A12;border:1px solid
 @keyframes thIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 /* turno de los enemigos: el botón de terminar turno se queda en gris y no se puede pulsar */
 #endTurn.eturn,#endTurn.eturn:disabled{opacity:1;filter:grayscale(1) brightness(.75);background:#4a4650;color:#d8d2c8;cursor:not-allowed;font-size:14px;box-shadow:0 0 0 3px rgba(160,155,150,.35),0 6px 18px rgba(0,0,0,.5);transform:none}
+/* menú de órdenes del chat (al escribir "/") */
+#chMenu{position:absolute;left:0;right:0;z-index:6;background:rgba(14,10,18,.97);border:1px solid #C9A24A;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.6);padding:4px;max-height:230px;overflow-y:auto;font:14px "Alegreya Sans",sans-serif;scrollbar-width:thin;scrollbar-color:rgba(201,162,74,.5) transparent}
+#chMenu .cmH{color:#9a8f78;font-size:11.5px;padding:2px 8px 4px;text-transform:uppercase;letter-spacing:.07em}
+#chMenu .cmN{color:#b9a98a;padding:5px 8px}
+#chMenu .cmI{display:flex;gap:8px;align-items:baseline;padding:5px 8px;border-radius:4px;cursor:var(--cur);color:#e9dcc0}
+#chMenu .cmI.on{background:rgba(201,162,74,.3)}
+#chMenu .cmC{color:#FFD36B;font-weight:700;white-space:nowrap}
+#chMenu .cmA{color:#b9a98a;white-space:nowrap}
+#chMenu .cmD{color:#d8cdb6;font-size:12.5px;opacity:.85;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <style id="ldCss">
 #ldr{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 42%,#2b1c3c 0%,#140d1c 55%,#08060c 100%);color:#E8D5A8;font-family:Georgia,"Times New Roman",serif;transition:opacity .6s ease;user-select:none}
@@ -4450,6 +4459,36 @@ function chatKind(t){return /XP|experiencia/i.test(t)?'xp':/oro|botín|Vendes|Us
  I.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();const v=I.value.trim();if(v){const lw=v.toLowerCase();if(v[0]==='/')chatCmd(v);else if(lw==='editar'||lw==='exit'){if(lw==='exit'){if(ED.on)edToggle(false);else chatAdd('No estás en el modo editar.','sys')}else if(ED.on)chatAdd('Ya estás en el modo editar. Escribe exit para salir.','sys');else chatCmd('/editar')}else chatAdd(v,'me',(S&&S.name)||'Aprendiz')}I.value='';I.blur()}else if(e.key==='Escape'){e.preventDefault();I.value='';I.blur()}});
  I.addEventListener('keyup',e=>e.stopPropagation());
  addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='BUTTON')return;if(mode==='world'&&!$('hud').classList.contains('hide')){e.preventDefault();I.focus()}})})();
+// menú de órdenes del chat: al escribir "/" salen las órdenes que existen, y se van filtrando con lo que escribes ("/fp" -> /fps).
+// Con "/ir " salen los lugares. Flechas para elegir, Tab o Intro para completar, Esc para cerrar el menú.
+(()=>{const I=$('chInput'),CH=$('chat');if(!I||!CH)return;
+ const CMDS=[{c:'ir',a:'<lugar>',d:'Viajar al instante a un lugar',arg:1},{c:'fps',d:'Mostrar u ocultar las imágenes por segundo'},
+  {c:'editar',d:'Abrir el editor del paisaje'},{c:'dbg',d:'Ver datos técnicos para buscar fallos'}];
+ const M=document.createElement('div');M.id='chMenu';M.style.display='none';CH.appendChild(M);
+ let items=[],sel=0;
+ const open=()=>M.style.display!=='none',close=()=>{M.style.display='none';items=[]};
+ const mark=()=>{const R=M.querySelectorAll('.cmI');R.forEach((r,i)=>r.classList.toggle('on',i===sel));if(R[sel])R[sel].scrollIntoView({block:'nearest'})};
+ const el=(cls,txt)=>{const d=document.createElement(cls==='cmI'?'div':'span');d.className=cls;if(txt!=null)d.textContent=txt;return d};
+ function build(){const v=I.value;if(v[0]!=='/'){close();return}const sp=v.indexOf(' '),tok=(sp<0?v.slice(1):v.slice(1,sp)).toLowerCase();let head='Órdenes';
+  if(sp<0)items=CMDS.filter(o=>o.c.startsWith(tok)).map(o=>({t:'/'+o.c+(o.arg?' ':''),c:'/'+o.c,a:o.a||'',d:o.d,run:!o.arg}));
+  else if(tok==='ir'){const q=v.slice(sp+1).trim().toLowerCase();head='Lugares';items=Object.keys(CITY_PLACES).filter(k=>k.startsWith(q)).map(k=>({t:'/ir '+k,c:k,a:'',d:'',run:1}))}
+  else{close();return}
+  if(sel>=items.length)sel=0;M.textContent='';const h=el('cmH',head);h.style.display='block';M.appendChild(h);
+  if(!items.length){const n=el('cmN',sp<0?'No hay ninguna orden que empiece por «/'+tok+'».':'No hay ningún lugar con ese nombre.');n.style.display='block';M.appendChild(n)}
+  items.forEach((it,i)=>{const r=el('cmI');if(i===sel)r.classList.add('on');r.appendChild(el('cmC',it.c));if(it.a)r.appendChild(el('cmA',it.a));if(it.d)r.appendChild(el('cmD',it.d));
+   r.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();sel=i;pick(true)});
+   r.addEventListener('mousemove',()=>{if(sel!==i){sel=i;mark()}});M.appendChild(r)});
+  M.style.bottom=(I.parentElement.offsetHeight+4)+'px';M.style.display='block'}
+ // elegir una opción: completa el texto y, si la orden ya no necesita nada más, la ejecuta
+ function pick(send){const it=items[sel];if(!it)return;I.value=it.t;const n=I.value.length;try{I.setSelectionRange(n,n)}catch(_){}
+  if(send&&it.run){close();I.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));return}sel=0;build()}
+ I.addEventListener('input',()=>{sel=0;build()});I.addEventListener('focus',build);I.addEventListener('blur',close);
+ I.addEventListener('keydown',e=>{if(!open()||e.isComposing)return;const k=e.key;
+  if(k==='ArrowDown'||k==='ArrowUp'){if(!items.length)return;e.preventDefault();e.stopImmediatePropagation();sel=(sel+(k==='ArrowDown'?1:items.length-1))%items.length;mark();return}
+  if(k==='Tab'){e.preventDefault();e.stopImmediatePropagation();pick(false);return}
+  if(k==='Enter'){const it=items[sel];if(!it)return;if(it.run&&I.value.trim().toLowerCase()===it.t.trim().toLowerCase()){close();return}
+   e.preventDefault();e.stopImmediatePropagation();pick(true);return}
+  if(k==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}},true)})();
 // mover y cambiar el tamaño del chat (se guarda en los ajustes)
 function chatApply(){const c=$('chat');if(!c)return;const g=CFG.chat;if(!g){['left','top','bottom','width','height'].forEach(k=>c.style[k]='');return}
  const z=parseFloat(c.style.zoom)||1,W=innerWidth/z,H=innerHeight/z,w=clamp(g.w,220,Math.max(220,Math.min(1000,W-4))),h=clamp(g.h,110,Math.max(110,Math.min(800,H-4)));
