@@ -2861,7 +2861,13 @@ function collGrid(){COLLG=new Map();for(const c of COLL){const r=c[2],x0=Math.fl
  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const k=i+','+j;let a=COLLG.get(k);if(!a)COLLG.set(k,a=[]);a.push(c)}}COLLN=COLL.length}
 function pushWater(p){if(p.z<NZ0-4)return;for(const r of WATER_RECTS){const m=PR;if(p.x>r[0]-m&&p.x<r[2]+m&&p.z>r[1]-m&&p.z<r[3]+m){const d=[p.x-(r[0]-m),(r[2]+m)-p.x,p.z-(r[1]-m),(r[3]+m)-p.z],k=d.indexOf(Math.min(...d));
  if(k===0)p.x=r[0]-m;else if(k===1)p.x=r[2]+m;else if(k===2)p.z=r[1]-m;else p.z=r[3]+m}}}
-function pushOut(p){if(COLLN!==COLL.length)collGrid();for(let it=0;it<2;it++){pushWater(p);const cellA=COLLG.get(Math.floor(p.x/8)+','+Math.floor(p.z/8));if(cellA)for(const c of cellA){const dx=p.x-c[0],dz=p.z-c[1],r=c[2];if(dx>r||dx<-r||dz>r||dz<-r)continue;const d=Math.hypot(dx,dz);if(d<r){if(d<1e-4){p.x+=r;continue}const k=r/d;p.x=c[0]+dx*k;p.z=c[1]+dz*k}}}}
+// casas: rectángulos girados [x, z, cos, sin, medio ancho, medio fondo] (los círculos dejaban libres las esquinas)
+const BOXC=[];let BOXG=null,BOXN=-1;
+function boxGrid(){BOXG=new Map();for(const b of BOXC){const r=Math.hypot(b[4],b[5]);for(let i=Math.floor((b[0]-r)/8);i<=Math.floor((b[0]+r)/8);i++)for(let j=Math.floor((b[1]-r)/8);j<=Math.floor((b[1]+r)/8);j++){const k=i+','+j;let a=BOXG.get(k);if(!a)BOXG.set(k,a=[]);a.push(b)}}BOXN=BOXC.length}
+function pushBoxes(p){if(!BOXC.length)return;if(BOXN!==BOXC.length)boxGrid();const L=BOXG.get(Math.floor(p.x/8)+','+Math.floor(p.z/8));if(!L)return;
+ for(const b of L){const dx=p.x-b[0],dz=p.z-b[1],a=dx*b[2]-dz*b[3],c=dx*b[3]+dz*b[2],pa=b[4]-Math.abs(a),pc=b[5]-Math.abs(c);if(pa<=0||pc<=0)continue;
+  let na=a,nc=c;if(pa<pc)na=(a<0?-1:1)*b[4];else nc=(c<0?-1:1)*b[5];p.x=b[0]+na*b[2]+nc*b[3];p.z=b[1]-na*b[3]+nc*b[2]}}
+function pushOut(p){if(COLLN!==COLL.length)collGrid();for(let it=0;it<2;it++){pushWater(p);pushBoxes(p);const cellA=COLLG.get(Math.floor(p.x/8)+','+Math.floor(p.z/8));if(cellA)for(const c of cellA){const dx=p.x-c[0],dz=p.z-c[1],r=c[2];if(dx>r||dx<-r||dz>r||dz<-r)continue;const d=Math.hypot(dx,dz);if(d<r){if(d<1e-4){p.x+=r;continue}const k=r/d;p.x=c[0]+dx*k;p.z=c[1]+dz*k}}}}
 function buildCity(){
  const R=Math.random,rnd=(a,b)=>a+R()*(b-a),pick=a=>a[Math.floor(R()*a.length)];
  // ---- todo se junta en trozos de 56 m: una sola malla por trozo (pocas llamadas de dibujo)
@@ -2944,6 +2950,7 @@ function buildCity(){
   if(R()<0.22){const a=da+(R()<0.5?-1:1)*1.35,[p,qq]=L(a,face*(d/2+0.55));
    if(R()<0.5)add('box',p,th(p,qq)-0.05,qq,0.75,0.75,0.75,ry+R(),0x8a6a48,3);else{add('cyl',p,th(p,qq)-0.05,qq,0.36,0.95,0.36,0,0x6a4a30,3);add('cyl',p,th(p,qq)+0.62,qq,0.38,0.07,0.38,0,0x3a3a3e,3)}COLL.push([p,qq,0.45+PR])}
   const n=Math.max(1,Math.round(w/Math.min(w,d)));for(let k=0;k<n;k++){const a=-w/2+(k+0.5)*w/n;const[p,qq]=L(a,0);COLL.push([p,qq,Math.min(w/n,d)/2*1.05+PR])}
+  BOXC.push([x,z,cs,sn,w/2+PR,d/2+PR]);
   CITYMAP.houses.push([x,z,w,d,ry,rc])};
  const LEAF=[0x4e7a32,0x5a8a38,0x46702c,0x3f6a2a];
  const tree=(x,z,s=1,pl)=>{const y=th(x,z);
