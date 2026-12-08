@@ -4304,6 +4304,19 @@ function chatAdd(txt,kind='sys',who){const L=$('chLog');if(!L)return;const d=doc
  $('chat').classList.add('act');clearTimeout(chatAdd.t);chatAdd.t=setTimeout(()=>$('chat').classList.remove('act'),8000)}
 // órdenes del chat: /ir <lugar> lleva al personaje a un sitio de la ciudad de Kerevald
 const CITY_PLACES={academia:[null,152,Math.PI],bosque:[null,96,Math.PI],montes:[px(84)+34,84,Math.PI],puerta:[null,116,0],mercado:[NX0,219,0],catedral:[NX0,250,0],puerto:[90,349.5,0],enanos:[NX0-44,282,0],magos:[NX0+44,282,0],castillo:[NX0,392,0],nobles:[NX0+44,388,0],huertos:[-104,360,0]};
+// las órdenes del chat: las usan el menú que sale al escribir "/" y la orden /ayuda
+const CHAT_CMDS=[{c:'ayuda',d:'Ver la lista de órdenes'},{c:'ir',a:'<lugar>',d:'Viajar al instante a un lugar',arg:1},
+ {c:'añadir',a:'<cantidad> oro',d:'Prácticas: añadir oro (máximo 500.000)',arg:1},{c:'quitar',a:'<cantidad> oro',d:'Prácticas: quitar oro',arg:1},
+ {c:'fps',d:'Mostrar u ocultar las imágenes por segundo'},{c:'editar',d:'Abrir el editor del paisaje'},{c:'dbg',d:'Ver datos técnicos para buscar fallos'}];
+function chatHelp(){chatAdd('Órdenes del juego (escribe / para ver el menú):','sys');for(const o of CHAT_CMDS)chatAdd('/'+o.c+(o.a?' '+o.a:'')+' — '+o.d,'sys')}
+// /añadir 500 oro y /quitar 500 oro (para hacer prácticas)
+function chatGold(c,arg){if(!S){chatAdd('Primero entra en una partida.','sys');return}
+ const quitar=c==='quitar',mm=arg.replace(/\s+/g,' ').trim().match(/^([\d.]+)( oro)?$/),n=mm?parseInt(mm[1].replace(/\./g,''),10):NaN;
+ if(!(n>0)){chatAdd('Escribe la cantidad, por ejemplo: /'+(quitar?'quitar':'añadir')+' 1.000 oro','sys');return}
+ const g0=S.gold||0;S.gold=quitar?Math.max(0,g0-n):Math.min(MAXGOLD,g0+n);const d=Math.abs(S.gold-g0);
+ if(quitar)chatAdd(d<n?`Quitas ${fmtN(d)} de oro (no tenías más). Ahora tienes ${fmtN(S.gold)}.`:`Quitas ${fmtN(d)} de oro. Ahora tienes ${fmtN(S.gold)}.`,'sys');
+ else chatAdd(d<n?`Añades ${fmtN(d)} de oro y llegas al máximo del juego (${fmtN(MAXGOLD)}).`:`Añades ${fmtN(d)} de oro. Ahora tienes ${fmtN(S.gold)}.`,'loot');
+ try{hud()}catch(_){}save()}
 function chatCmd(v){const m=v.slice(1).trim().toLowerCase().split(/\s+/),c=m[0],arg=m.slice(1).join(' ');
  if(c==='editar'||c==='edit'){if(!S||(mode!=='world'&&!ED.on)){chatAdd('Sal del combate o del menú para usar el editor.','sys');return}edToggle();return}
  if(c==='ir'){const p=CITY_PLACES[arg];if(!p||!S||mode!=='world'){chatAdd('Lugares: '+Object.keys(CITY_PLACES).join(', ')+'.','sys');return}
@@ -4311,7 +4324,9 @@ function chatCmd(v){const m=v.slice(1).trim().toLowerCase().split(/\s+/),c=m[0],
  if(c==='dbg'){const top=[];scene.children.forEach((o,i)=>{if(!o.visible)return;let n=0;o.traverse(q=>{if(q.isMesh||q.isLine||q.isPoints||q.isSprite){for(let v=q;v;v=v.parent)if(!v.visible)return;n++}});if(n)top.push([n,(o.type||'')+'#'+i+'@'+Math.round(o.position.x)+','+Math.round(o.position.z)+'/'+o.children.length])});
   top.sort((a,b)=>b[0]-a[0]);const en=ENEMIES.filter(e=>e.mesh&&e.mesh.visible).length;chatAdd('Mallas: '+top.slice(0,7).map(t=>t[1]+'='+t[0]).join(', ')+' · enemigos visibles '+en+' · NPC visibles '+NPCL.filter(n=>n.m.visible).length+' · castillo '+window.CASTLE_MG,'sys');return}
  if(c==='fps'){CFG.fps=CFG.fps===2?false:CFG.fps?2:true;saveCfg();return}
- chatAdd('Órdenes: /ir <lugar>, /fps.','sys')}
+ if(c==='ayuda'||c==='comandos'||c==='ordenes'||c==='órdenes'){chatHelp();return}
+ if(c==='añadir'||c==='anadir'||c==='quitar'){chatGold(c,arg);return}
+ chatAdd(c?'No conozco la orden «/'+c+'».':'Escribe una orden después de la barra.','sys');chatHelp()}
 /* ---------- NPCs que dan misiones ---------- */
 // at: [x, z, mirada]; si x es null se coloca respecto al camino de la Academia (u = desplazamiento)
 const NPCS=[
@@ -4462,19 +4477,19 @@ function chatKind(t){return /XP|experiencia/i.test(t)?'xp':/oro|botín|Vendes|Us
 // menú de órdenes del chat: al escribir "/" salen las órdenes que existen, y se van filtrando con lo que escribes ("/fp" -> /fps).
 // Con "/ir " salen los lugares. Flechas para elegir, Tab o Intro para completar, Esc para cerrar el menú.
 (()=>{const I=$('chInput'),CH=$('chat');if(!I||!CH)return;
- const CMDS=[{c:'ir',a:'<lugar>',d:'Viajar al instante a un lugar',arg:1},{c:'fps',d:'Mostrar u ocultar las imágenes por segundo'},
-  {c:'editar',d:'Abrir el editor del paisaje'},{c:'dbg',d:'Ver datos técnicos para buscar fallos'}];
+ const CMDS=CHAT_CMDS,nrm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const M=document.createElement('div');M.id='chMenu';M.style.display='none';CH.appendChild(M);
  let items=[],sel=0;
  const open=()=>M.style.display!=='none',close=()=>{M.style.display='none';items=[]};
  const mark=()=>{const R=M.querySelectorAll('.cmI');R.forEach((r,i)=>r.classList.toggle('on',i===sel));if(R[sel])R[sel].scrollIntoView({block:'nearest'})};
  const el=(cls,txt)=>{const d=document.createElement(cls==='cmI'?'div':'span');d.className=cls;if(txt!=null)d.textContent=txt;return d};
  function build(){const v=I.value;if(v[0]!=='/'){close();return}const sp=v.indexOf(' '),tok=(sp<0?v.slice(1):v.slice(1,sp)).toLowerCase();let head='Órdenes';
-  if(sp<0)items=CMDS.filter(o=>o.c.startsWith(tok)).map(o=>({t:'/'+o.c+(o.arg?' ':''),c:'/'+o.c,a:o.a||'',d:o.d,run:!o.arg}));
+  if(sp<0)items=CMDS.filter(o=>nrm(o.c).startsWith(nrm(tok))).map(o=>({t:'/'+o.c+(o.arg?' ':''),c:'/'+o.c,a:o.a||'',d:o.d,run:!o.arg}));
   else if(tok==='ir'){const q=v.slice(sp+1).trim().toLowerCase();head='Lugares';items=Object.keys(CITY_PLACES).filter(k=>k.startsWith(q)).map(k=>({t:'/ir '+k,c:k,a:'',d:'',run:1}))}
+  else if(['añadir','anadir','quitar'].includes(tok)){head='Cómo se usa';items=[]}
   else{close();return}
   if(sel>=items.length)sel=0;M.textContent='';const h=el('cmH',head);h.style.display='block';M.appendChild(h);
-  if(!items.length){const n=el('cmN',sp<0?'No hay ninguna orden que empiece por «/'+tok+'».':'No hay ningún lugar con ese nombre.');n.style.display='block';M.appendChild(n)}
+  if(!items.length){const n=el('cmN',sp<0?'No hay ninguna orden que empiece por «/'+tok+'».':tok==='ir'?'No hay ningún lugar con ese nombre.':'Escribe la cantidad y la palabra oro. Ejemplo: /'+(tok==='quitar'?'quitar':'añadir')+' 1.000 oro');n.style.display='block';M.appendChild(n)}
   items.forEach((it,i)=>{const r=el('cmI');if(i===sel)r.classList.add('on');r.appendChild(el('cmC',it.c));if(it.a)r.appendChild(el('cmA',it.a));if(it.d)r.appendChild(el('cmD',it.d));
    r.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();sel=i;pick(true)});
    r.addEventListener('mousemove',()=>{if(sel!==i){sel=i;mark()}});M.appendChild(r)});
@@ -5352,7 +5367,7 @@ function goldDrop(en){const d=en.def;if(d.boss)return 150+rndI(0,50);let g=2+en.
 function rndI(a,b){return a+Math.floor(Math.random()*(b-a+1))}
 function itemVal(it){return it?Math.round(({comun:4,raro:15,epico:45})[it.r]+it.lv*3):0}
 // oro: máximo del juego y formato con punto de miles (1.000, 10.000, 100.000)
-const MAXGOLD=400000;const fmtN=n=>String(Math.floor(+n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const MAXGOLD=500000;const fmtN=n=>String(Math.floor(+n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 // monedas de prueba: se dan UNA vez por personaje. Para volver a darlas, sube GOLD_TEST en 1.
 const GOLD_TEST=2;
 // quitar monedas: deja el oro en 0 UNA vez por personaje. Para volver a hacerlo, sube GOLD_ZERO en 1.
