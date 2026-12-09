@@ -1105,6 +1105,29 @@ input[type=text]{font:inherit;font-size:16px;background:#0E0A12;border:1px solid
 #portFade.on{opacity:1}
 #portFade .pfN{font:700 38px Cinzel,Georgia,serif;color:#FFD36B;text-shadow:0 2px 10px rgba(0,0,0,.8)}
 #portFade .pfT{font:600 17px "Alegreya Sans",sans-serif;color:#d9ccf2;letter-spacing:.04em}
+/* panel de mascotas */
+#petP{width:min(820px,94vw);padding:16px 20px 18px;background:rgba(22,15,28,.97);text-align:left}
+#petP .ptHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#petP h2{font-size:26px;margin:0}
+#petP .ptX{background:none;border:0;color:var(--mut);font-size:22px;min-width:44px;min-height:44px;cursor:pointer;border-radius:8px}
+#petP .ptX:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+#petP .ptTabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+#petP .ptTab{display:flex;align-items:center;gap:7px;padding:6px 14px;min-height:38px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);cursor:pointer;font:inherit}
+#petP .ptTab:hover{background:rgba(255,255,255,.08)}
+#petP .ptTab.on{border-color:var(--c);background:rgba(255,255,255,.1);box-shadow:0 0 0 1px var(--c) inset}
+#petP .ptTab i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+#petP .ptGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+#petP .ptC{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 6px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03);color:var(--ink);cursor:pointer;font:inherit;text-align:center}
+#petP .ptC:hover,#petP .ptC:focus-visible{border-color:var(--gold);background:rgba(226,185,91,.08);outline:none}
+#petP .ptC.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset;background:rgba(255,255,255,.07)}
+#petP .ptC img,#petP .ptPh{width:104px;height:104px}
+#petP .ptPh{border-radius:50%;background:radial-gradient(circle,var(--c) 0,transparent 65%);opacity:.6}
+#petP .ptN{font-weight:700;font-size:15px}
+#petP .ptD{font-size:12.5px;color:var(--mut);line-height:1.2}
+#petP .ptOn{position:absolute;top:6px;right:6px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--c);color:#1b1420}
+#petP .ptFoot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;color:var(--mut)}
+#petBtn{margin-top:6px}
+@media (max-width:700px){#petP .ptGrid{grid-template-columns:repeat(3,1fr)}#petP .ptC img,#petP .ptPh{width:80px;height:80px}}
 </style>
 <style id="ldCss">
 #ldr{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 42%,#2b1c3c 0%,#140d1c 55%,#08060c 100%);color:#E8D5A8;font-family:Georgia,"Times New Roman",serif;transition:opacity .6s ease;user-select:none}
@@ -4341,7 +4364,7 @@ function chatAdd(txt,kind='sys',who){const L=$('chLog');if(!L)return;const d=doc
 // órdenes del chat: /ir <lugar> lleva al personaje a un sitio de la ciudad de Kerevald
 const CITY_PLACES={academia:[null,152,Math.PI],bosque:[null,96,Math.PI],montes:[px(84)+34,84,Math.PI],puerta:[null,116,0],mercado:[NX0,219,0],catedral:[NX0,250,0],puerto:[90,349.5,0],enanos:[NX0-44,282,0],magos:[NX0+44,282,0],castillo:[NX0,392,0],nobles:[NX0+44,388,0],huertos:[-104,360,0]};
 // las órdenes del chat: las usan el menú que sale al escribir "/" y la orden /ayuda
-const CHAT_CMDS=[{c:'ayuda',d:'Ver la lista de órdenes'},{c:'ir',a:'<lugar>',d:'Viajar al instante a un lugar',arg:1},{c:'mascota',a:'<nombre>',d:'Elegir la mascota que te acompaña',arg:1},
+const CHAT_CMDS=[{c:'ayuda',d:'Ver la lista de órdenes'},{c:'ir',a:'<lugar>',d:'Viajar al instante a un lugar',arg:1},{c:'mascota',a:'<nombre>',d:'Elegir tu mascota (o pulsa P)',arg:1},
  {c:'añadir',a:'<cantidad> oro',d:'',arg:1},{c:'quitar',a:'<cantidad> oro',d:'',arg:1},
  {c:'fps',d:'Mostrar u ocultar las imágenes por segundo'},{c:'editar',d:'Abrir el editor del paisaje'},{c:'dbg',d:'Ver datos técnicos para buscar fallos'}];
 function chatHelp(){chatAdd('Órdenes del juego (escribe / para ver el menú):','sys');for(const o of CHAT_CMDS)chatAdd('/'+o.c+(o.a?' '+o.a:'')+(o.d?' — '+o.d:''),'sys')}
@@ -4527,7 +4550,7 @@ function chatKind(t){return /XP|experiencia/i.test(t)?'xp':/oro|botín|Vendes|Us
  function build(){const v=I.value;if(v[0]!=='/'){close();return}const sp=v.indexOf(' '),tok=(sp<0?v.slice(1):v.slice(1,sp)).toLowerCase();let head='Órdenes';
   if(sp<0)items=CMDS.filter(o=>nrm(o.c).startsWith(nrm(tok))).map(o=>({t:'/'+o.c+(o.arg?' ':''),c:'/'+o.c,a:o.a||'',d:o.d,run:!o.arg}));
   else if(tok==='ir'){const q=v.slice(sp+1).trim().toLowerCase();head='Lugares';items=Object.keys(CITY_PLACES).filter(k=>k.startsWith(q)).map(k=>({t:'/ir '+k,c:k,a:'',d:'',run:1}))}
-  else if(tok==='mascota'||tok==='mascotas'){const q=nrm(v.slice(sp+1).trim());head='Mascotas';items=[...Object.keys(PETS),'quitar'].filter(k=>k.startsWith(q)).map(k=>({t:'/mascota '+k,c:k,a:'',d:k==='quitar'?'Que tu mascota se vaya a descansar':PETS[k].n+' · '+PETS[k].d,run:1}))}
+  else if(tok==='mascota'||tok==='mascotas'){const q=nrm(v.slice(sp+1).trim());head='Mascotas';items=q?Object.keys(PETS).filter(k=>nrm(PETS[k].n).startsWith(q)).slice(0,8).map(k=>({t:'/mascota '+PETS[k].n,c:PETS[k].n,a:'',d:PETS[k].d,run:1})):[{t:'/mascota',c:'Ver todas',a:'',d:'Abre el panel con las 60 mascotas',run:1}];if('quitar'.startsWith(q))items.push({t:'/mascota quitar',c:'quitar',a:'',d:'Que tu mascota se vaya a descansar',run:1})}
   else if(['añadir','anadir','quitar'].includes(tok)){head='Cómo se usa';items=[]}
   else{close();return}
   if(sel>=items.length)sel=0;M.textContent='';const h=el('cmH',head);h.style.display='block';M.appendChild(h);
@@ -5194,96 +5217,134 @@ function zoneMist(dt){if(!S||!ISL.R)return;zoneBorders();if(!ZM.sp){const c=docu
 function portMini(mg,tx,u){for(const p of PORTS){const[a,b]=tx(p.x,p.z);if(a<-20||b<-20||a>mg.canvas.width+20||b>mg.canvas.height+20)continue;mg.beginPath();mg.arc(a,b,5*u,0,7);mg.lineWidth=2.5*u;mg.strokeStyle='#'+p.col.toString(16).padStart(6,'0');mg.stroke();mg.beginPath();mg.arc(a,b,2*u,0,7);mg.fillStyle='#fff';mg.fill()}}
 // los enemigos no te persiguen ni te atacan a través de la niebla de otra zona
 const zSame=en=>(en.zg??(en.zg=zgAt(en.hx??en.x,en.hz??en.z)))===zgAt(S.x,S.z);
-// ===== MASCOTAS (de prueba): una por escuela. Te siguen por el mundo. Se eligen con /mascota <nombre> =====
-const PETS={
- fuego:{n:'Ascuín',d:'dragoncito de fuego',sch:'llama',fly:1.25,s:1.35},
- hielo:{n:'Escarchín',d:'zorrito de escarcha',sch:'escarcha',fly:0,s:1.3},
- rayo:{n:'Chispazo',d:'pájaro de tormenta',sch:'tempestad',fly:1.55,s:1.3},
- vida:{n:'Brotín',d:'brote andarín',sch:'raiz',fly:0,s:1.35},
- muerte:{n:'Penumbrín',d:'fantasmita',sch:'sombra',fly:0.55,s:1.35},
- luz:{n:'Lucerna',d:'hada de luz',sch:'luz',fly:1.6,s:1.5}};
+// ===== MASCOTAS: 10 criaturas x 6 escuelas = 60 mascotas. Te siguen por el mundo. Panel con la tecla P, el botón Mascotas o /mascota =====
+const PET_SCH={fuego:{sch:'llama',w:'fuego',p:{a:0xE0532A,b:0xF7C47C,c:0xFFB238,d:0xB13A1C,h:0xFBE6B8,g:0xFF7A1E}},
+ hielo:{sch:'escarcha',w:'hielo',p:{a:0xEAF4FF,b:0xC8E6FF,c:0x93C4EE,d:0x5C8FC4,h:0xFFFFFF,g:0x7FD4FF}},
+ rayo:{sch:'tempestad',w:'rayo',p:{a:0x8A66D6,b:0xDCCBFF,c:0xFFD34A,d:0x7451C4,h:0xFFE89A,g:0xFFE36A}},
+ vida:{sch:'raiz',w:'vida',p:{a:0x86CF6E,b:0xD9F2B4,c:0x4FAE48,d:0x8A5A34,h:0xE8D8A0,g:0xFF8FB5}},
+ muerte:{sch:'sombra',w:'muerte',p:{a:0x5E5470,b:0xD8D4E2,c:0x9C8CC0,d:0x2B2140,h:0xF2EEE6,g:0x9CFFC8,ghost:0xE4E1EC}},
+ luz:{sch:'luz',w:'luz',p:{a:0xF8E3A6,b:0xFFF6DA,c:0xF5C04A,d:0xC9963A,h:0xFFFFFF,g:0xFFD873}}};
+const PET_BASE={dragon:{w:'dragoncito',fly:1.25,s:1.35},zorro:{w:'zorrito',fly:0,s:1.3},pajaro:{w:'pájaro',fly:1.55,s:1.3},brote:{w:'brote',fly:0,s:1.35},fantasma:{w:'fantasmita',fly:0.55,s:1.35},
+ hada:{w:'hada',fly:1.6,s:1.5},tortuga:{w:'tortuguita',fly:0,s:1.3},medusa:{w:'medusa',fly:1.2,s:1.35},golem:{w:'gólem',fly:0,s:1.35},conejo:{w:'conejito',fly:0,s:1.3}};
+const PET_NAMES={ // fuego, hielo, rayo, vida, muerte, luz
+ dragon:['Ascuín','Cristalón','Truenín','Musgón','Osarín','Áureo'],zorro:['Brasa','Escarchín','Centella','Trébol','Niebla','Destello'],
+ pajaro:['Fenixín','Carámbano','Chispazo','Silvestre','Cuervín','Alba'],brote:['Pimientín','Nevadilla','Voltio','Brotín','Mustio','Girasolín'],
+ fantasma:['Fatuo','Ventisca','Estático','Brizna','Penumbrín','Candil'],hada:['Llamita','Copito','Ráfaga','Florinda','Sombrita','Lucerna'],
+ tortuga:['Magmón','Témpano','Turbón','Musgosa','Fósil','Perla'],medusa:['Lavina','Gélida','Zumbina','Alguita','Ánima','Lumina'],
+ golem:['Basalto','Glaciar','Cobalto','Tronco','Lapidín','Ámbar'],conejo:['Chamusco','Nevado','Brinco','Margarita','Medianoche','Algodón']};
+const PETS={};
+for(const b in PET_BASE)Object.keys(PET_SCH).forEach((s,i)=>{PETS[b+'_'+s]={n:PET_NAMES[b][i],d:PET_BASE[b].w+' de '+PET_SCH[s].w,base:b,school:s,sch:PET_SCH[s].sch,fly:PET_BASE[b].fly,s:PET_BASE[b].s}});
+const PET_OLD={fuego:'dragon_fuego',hielo:'zorro_hielo',rayo:'pajaro_rayo',vida:'brote_vida',muerte:'fantasma_muerte',luz:'hada_luz'}; // partidas con las 6 primeras
 const PET={id:null,g:null,u:null,x:0,z:0,y:0,ang:0,sp:0,fresh:false,puff:0,err:0};
 const petN=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
-function petDefault(){const m={llama:'fuego',escarcha:'hielo',tempestad:'rayo',raiz:'vida',sombra:'muerte',luz:'luz'};return m[S&&S.school]||'fuego'}
+function petDefault(){const m={llama:'fuego',escarcha:'hielo',tempestad:'rayo',raiz:'vida',sombra:'muerte',luz:'luz'};return PET_OLD[m[S&&S.school]||'fuego']}
 // piezas para construir las mascotas
+let PETSCH='fuego';
 const petM=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.65},o||{}));
 function petBall(r,m,x,y,z,sx,sy,sz,p){const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);return o}
-function petEyes(p,x,y,z,r){const k=petM(0x1b1622,{roughness:0.3}),w=new THREE.MeshBasicMaterial({color:0xffffff});
+function petEyes(p,x,y,z,r){const k=petM(0x1b1622,{roughness:0.3}),w=new THREE.MeshBasicMaterial({color:PETSCH==='muerte'?0x9CFFC8:0xffffff}); // los de muerte, con brillo verde
  for(const s of [-1,1]){petBall(r,k,s*x,y,z,1,1.15,0.75,p);petBall(r*0.33,w,s*x+r*0.32,y+r*0.38,z+r*0.55,1,1,1,p)}}
 let PETGLOW=null;
 function petGlow(){if(PETGLOW)return PETGLOW;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,1,32,32,31);
  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.3,'rgba(255,255,255,.6)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);PETGLOW=new THREE.CanvasTexture(c);return PETGLOW}
 const petSpr=(col,sc,p,x,y,z,op)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:petGlow(),color:col,transparent:true,opacity:op==null?1:op,depthWrite:false,blending:THREE.AdditiveBlending}));s.position.set(x,y,z);s.scale.set(sc,sc,1);p.add(s);return s};
-// ala de murciélago (dragón) y ala de plumas (pájaro): planas, en el plano del suelo, con el borde de ataque hacia delante
+// alas planas, con el borde de ataque hacia delante (de murciélago para el dragón, de plumas para el pájaro)
 function petWingGeo(L,W){const s=new THREE.Shape();s.moveTo(0,0.02);s.quadraticCurveTo(L*0.45,W*0.45,L,W*0.55);s.lineTo(L*0.84,W*0.02);s.quadraticCurveTo(L*0.68,W*0.2,L*0.58,-W*0.06);
  s.quadraticCurveTo(L*0.42,W*0.1,L*0.3,-W*0.2);s.quadraticCurveTo(L*0.15,-W*0.02,0,-W*0.22);s.lineTo(0,0.02);return new THREE.ShapeGeometry(s)}
 function petFeatherGeo(L,W){const s=new THREE.Shape();s.moveTo(0,0.05);s.quadraticCurveTo(L*0.55,W*0.55,L,W*0.12);s.lineTo(L*0.86,-W*0.12);s.lineTo(L*0.7,-W*0.02);s.lineTo(L*0.58,-W*0.25);
  s.lineTo(L*0.42,-W*0.1);s.lineTo(L*0.28,-W*0.3);s.lineTo(L*0.12,-W*0.12);s.lineTo(0,-0.06);s.lineTo(0,0.05);return new THREE.ShapeGeometry(s)}
 function petWings(b,geo,m,x,y,z){const W=[];for(const s of [1,-1]){const pv=new THREE.Group();pv.position.set(s*x,y,z);pv.scale.x=s;b.add(pv);const w=new THREE.Mesh(geo,m);w.rotation.x=Math.PI/2-0.42;pv.add(w);W.push([pv,s])}return W}
-// --- Ascuín, el dragoncito de fuego
-function petDragon(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const red=petM(0xE0532A),bel=petM(0xF7C47C),hn=petM(0xFBE6B8,{roughness:0.4}),
-  mem=petM(0xB13A1C,{side:THREE.DoubleSide,transparent:true,opacity:0.93});
- petBall(0.22,red,0,0,0,1,0.9,1.25,b);petBall(0.17,bel,0,-0.06,0.08,0.95,0.78,1.05,b);
- for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.09,6),hn);c.position.set(0,0.19-i*0.015,0.05-i*0.12);c.rotation.x=-0.5;b.add(c)}
- const hd=new THREE.Group();hd.position.set(0,0.2,0.23);b.add(hd);petBall(0.17,red,0,0,0,1,0.95,1,hd);petBall(0.1,red,0,-0.04,0.15,1,0.8,1.2,hd);petBall(0.08,bel,0,-0.08,0.16,0.95,0.5,1.1,hd);
- petEyes(hd,0.075,0.05,0.13,0.042);for(const s of [-1,1]){const h=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.15,8),hn);h.position.set(s*0.075,0.15,-0.05);h.rotation.x=-0.65;h.rotation.z=-s*0.15;hd.add(h)}
+const petPiv=(p,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g};
+// ---------- las 10 criaturas (cada una con los colores de su escuela) ----------
+function petDragon(p){const g=new THREE.Group(),b=petPiv(g,0,0,0),A=petM(p.a),B=petM(p.b),H=petM(p.h,{roughness:0.4}),mem=petM(p.d,{side:THREE.DoubleSide,transparent:true,opacity:0.93});
+ petBall(0.22,A,0,0,0,1,0.9,1.25,b);petBall(0.17,B,0,-0.06,0.08,0.95,0.78,1.05,b);
+ for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.09,6),H);c.position.set(0,0.19-i*0.015,0.05-i*0.12);c.rotation.x=-0.5;b.add(c)}
+ const hd=petPiv(b,0,0.2,0.23);petBall(0.17,A,0,0,0,1,0.95,1,hd);petBall(0.1,A,0,-0.04,0.15,1,0.8,1.2,hd);petBall(0.08,B,0,-0.08,0.16,0.95,0.5,1.1,hd);
+ petEyes(hd,0.075,0.05,0.13,0.042);for(const s of [-1,1]){const h=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.15,8),H);h.position.set(s*0.075,0.15,-0.05);h.rotation.x=-0.65;h.rotation.z=-s*0.15;hd.add(h)}
  const wings=petWings(b,petWingGeo(0.56,0.42),mem,0.12,0.13,-0.02);
- const tl=new THREE.Group();tl.position.set(0,-0.02,-0.25);b.add(tl);const tm=new THREE.Mesh(new THREE.ConeGeometry(0.085,0.44,10),red);tm.rotation.x=-Math.PI/2;tm.position.z=-0.2;tl.add(tm);
- const fl=petSpr(0xFF7A1E,0.32,tl,0,0.02,-0.44),fl2=petSpr(0xFFD25A,0.16,tl,0,0.02,-0.44);
- for(const s of [-1,1])for(const f of [-1,1])petBall(0.065,red,s*0.12,-0.17,f*0.12,1,0.8,1.2,b);
- return{g,b,hd,wings,tail:tl,fl,fl2,k:'dragon'}}
-// --- Escarchín, el zorrito de escarcha
-function petFox(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const wh=petM(0xEAF4FF),bl=petM(0x93C4EE),ice=petM(0xA8E6FF,{emissive:0x4FB8FF,emissiveIntensity:0.7,roughness:0.15,metalness:0.1}),bk=petM(0x1a1a24);
- petBall(0.2,wh,0,0.27,0,0.88,0.82,1.45,b);
- const hd=new THREE.Group();hd.position.set(0,0.46,0.29);b.add(hd);petBall(0.15,wh,0,0,0,1.05,0.95,1,hd);
- const sn=new THREE.Mesh(new THREE.ConeGeometry(0.075,0.19,10),wh);sn.rotation.x=Math.PI/2;sn.position.set(0,-0.035,0.16);hd.add(sn);petBall(0.026,bk,0,-0.035,0.255,1,1,1,hd);
- petEyes(hd,0.065,0.03,0.115,0.034);for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.ConeGeometry(0.062,0.17,8),bl);e.position.set(s*0.085,0.15,-0.02);e.rotation.z=-s*0.28;hd.add(e)}
- const legs=[];for(const s of [-1,1])for(const f of [-1,1]){const pv=new THREE.Group();pv.position.set(s*0.095,0.21,f*0.15);b.add(pv);const l=new THREE.Mesh(new THREE.CylinderGeometry(0.048,0.042,0.2,8),bl);l.position.y=-0.1;pv.add(l);legs.push([pv,s*f])}
- const tl=new THREE.Group();tl.position.set(0,0.34,-0.27);tl.rotation.x=0.55;b.add(tl);petBall(0.12,wh,0,0,-0.17,0.82,0.82,1.9,tl);petBall(0.075,bl,0,0,-0.39,1,1,1.2,tl);
- for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.OctahedronGeometry(0.055),ice);c.position.set(0,0.45-i*0.02,0.06-i*0.11);c.scale.y=1.9;c.rotation.z=(i-1)*0.3;b.add(c)}
- return{g,b,hd,legs,tail:tl,k:'fox'}}
-// --- Chispazo, el pájaro de tormenta
-function petBird(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const pu=petM(0x8A66D6),li=petM(0xDCCBFF),ye=petM(0xFFD34A,{emissive:0xFFB000,emissiveIntensity:0.6}),
-  fe=petM(0x7451C4,{side:THREE.DoubleSide});
- petBall(0.17,pu,0,0,0,1,1,1.25,b);petBall(0.13,li,0,-0.05,0.07,0.9,0.85,1,b);
- const hd=new THREE.Group();hd.position.set(0,0.17,0.15);b.add(hd);petBall(0.12,pu,0,0,0,1,1,1,hd);
- const bk=new THREE.Mesh(new THREE.ConeGeometry(0.045,0.14,8),ye);bk.rotation.x=Math.PI/2;bk.position.set(0,-0.015,0.15);hd.add(bk);petEyes(hd,0.055,0.03,0.09,0.03);
- for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(0.022,0.14,6),ye);c.position.set(0,0.11,0.03-i*0.05);c.rotation.x=-0.5-i*0.25;hd.add(c)}
+ const tl=petPiv(b,0,-0.02,-0.25);const tm=new THREE.Mesh(new THREE.ConeGeometry(0.085,0.44,10),A);tm.rotation.x=-Math.PI/2;tm.position.z=-0.2;tl.add(tm);
+ for(const s of [-1,1])for(const f of [-1,1])petBall(0.065,A,s*0.12,-0.17,f*0.12,1,0.8,1.2,b);
+ return{g,b,hd,wings,tail:tl,k:'dragon',topPt:[hd,0,0.24,-0.02],tailPt:[tl,0,0.02,-0.44],backPts:[[0,0.2,0.0],[0.07,0.16,-0.1],[-0.07,0.16,0.1]],r:0.38,cy:0.1}}
+function petFox(p){const g=new THREE.Group(),b=petPiv(g,0,0,0),A=petM(p.a),C=petM(p.c),bk=petM(0x1a1a24);
+ petBall(0.2,A,0,0.27,0,0.88,0.82,1.45,b);
+ const hd=petPiv(b,0,0.46,0.29);petBall(0.15,A,0,0,0,1.05,0.95,1,hd);const sn=new THREE.Mesh(new THREE.ConeGeometry(0.075,0.19,10),A);sn.rotation.x=Math.PI/2;sn.position.set(0,-0.035,0.16);hd.add(sn);petBall(0.026,bk,0,-0.035,0.255,1,1,1,hd);
+ petEyes(hd,0.065,0.03,0.115,0.034);for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.ConeGeometry(0.062,0.17,8),C);e.position.set(s*0.085,0.15,-0.02);e.rotation.z=-s*0.28;hd.add(e)}
+ const legs=[];for(const s of [-1,1])for(const f of [-1,1]){const pv=petPiv(b,s*0.095,0.21,f*0.15);const l=new THREE.Mesh(new THREE.CylinderGeometry(0.048,0.042,0.2,8),C);l.position.y=-0.1;pv.add(l);legs.push([pv,s*f])}
+ const tl=petPiv(b,0,0.34,-0.27);tl.rotation.x=0.55;petBall(0.12,A,0,0,-0.17,0.82,0.82,1.9,tl);petBall(0.075,C,0,0,-0.39,1,1,1.2,tl);
+ return{g,b,hd,legs,tail:tl,k:'fox',topPt:[hd,0,0.3,0],tailPt:[tl,0,0,-0.45],backPts:[[0,0.45,0.06],[0,0.43,-0.05],[0,0.41,0.17]],r:0.42,cy:0.35}}
+function petBird(p){const g=new THREE.Group(),b=petPiv(g,0,0,0),A=petM(p.a),B=petM(p.b),C=petM(p.c,{emissive:p.c,emissiveIntensity:0.25}),bk=petM(0xF2B33D),fe=petM(p.d,{side:THREE.DoubleSide});
+ petBall(0.17,A,0,0,0,1,1,1.25,b);petBall(0.13,B,0,-0.05,0.07,0.9,0.85,1,b);
+ const hd=petPiv(b,0,0.17,0.15);petBall(0.12,A,0,0,0,1,1,1,hd);const bq=new THREE.Mesh(new THREE.ConeGeometry(0.045,0.14,8),bk);bq.rotation.x=Math.PI/2;bq.position.set(0,-0.015,0.15);hd.add(bq);petEyes(hd,0.055,0.03,0.09,0.03);
+ for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(0.022,0.14,6),C);c.position.set(0,0.11,0.03-i*0.05);c.rotation.x=-0.5-i*0.25;hd.add(c)}
  const wings=petWings(b,petFeatherGeo(0.48,0.3),fe,0.12,0.06,0.02);
- const tl=new THREE.Group();tl.position.set(0,0,-0.22);b.add(tl);for(let i=-1;i<=1;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.015,0.24),i?pu:ye);f.position.set(i*0.04,0,-0.1);f.rotation.y=i*0.32;tl.add(f)}
- const spark=new THREE.Mesh(new THREE.OctahedronGeometry(0.035),ye);b.add(spark);const ss=petSpr(0xFFE36A,0.22,spark,0,0,0,0.9);
- return{g,b,hd,wings,tail:tl,spark,ss,k:'bird'}}
-// --- Brotín, el brote andarín
-function petSprout(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const gr=petM(0x86CF6E),lf=petM(0x4FAE48,{side:THREE.DoubleSide}),br=petM(0x8A5A34),pk=petM(0xFF8FB5),yl=petM(0xFFE066,{emissive:0xFFC400,emissiveIntensity:0.3});
- petBall(0.19,gr,0,0.25,0,1,1.1,0.95,b);petEyes(b,0.065,0.3,0.155,0.036);for(const s of [-1,1])petBall(0.03,pk,s*0.115,0.24,0.14,1,0.7,0.5,b);
- const top=new THREE.Group();top.position.set(0,0.45,0);b.add(top);const st=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.02,0.1,6),lf);st.position.y=0.03;top.add(st);
- const lv=[];for(const s of [-1,1]){const pv=new THREE.Group();pv.position.y=0.06;top.add(pv);petBall(0.1,lf,s*0.09,0.02,0,1.6,0.16,0.75,pv).rotation.z=s*0.45;lv.push([pv,s])}
- petBall(0.045,pk,0,0.12,0,1,0.8,1,top);petBall(0.022,yl,0,0.15,0.02,1,1,1,top);
- const arms=[];for(const s of [-1,1]){const pv=new THREE.Group();pv.position.set(s*0.18,0.26,0);b.add(pv);petBall(0.07,lf,s*0.06,0,0,1.4,0.25,0.75,pv);arms.push([pv,s])}
- const legs=[];for(const s of [-1,1]){const pv=new THREE.Group();pv.position.set(s*0.075,0.11,0);b.add(pv);const l=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.048,0.12,8),br);l.position.y=-0.055;pv.add(l);legs.push([pv,s])}
- return{g,b,top,lv,arms,legs,k:'sprout'}}
-// --- Penumbrín, el fantasmita
-function petGhost(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const gm=petM(0xEDEBF5,{emissive:0x8A84A8,emissiveIntensity:0.35,transparent:true,opacity:0.88,side:THREE.DoubleSide}),dk=petM(0x2B2140),gl=new THREE.MeshBasicMaterial({color:0x9CFFC8});
- const pts=[[0,0.03],[0.27,0],[0.24,0.08],[0.21,0.22],[0.2,0.34],[0.16,0.44],[0.09,0.5],[0,0.52]].map(p=>new THREE.Vector2(p[0],p[1]));
+ const tl=petPiv(b,0,0,-0.22);for(let i=-1;i<=1;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.015,0.24),i?A:C);f.position.set(i*0.04,0,-0.1);f.rotation.y=i*0.32;tl.add(f)}
+ return{g,b,hd,wings,tail:tl,k:'bird',topPt:[hd,0,0.22,0],tailPt:[tl,0,0.03,-0.24],backPts:[[0,0.15,-0.05],[0.06,0.13,-0.12],[-0.06,0.13,0.02]],r:0.32,cy:0.12}}
+function petSprout(p){const g=new THREE.Group(),b=petPiv(g,0,0,0),A=petM(p.a),lf=petM(p.c,{side:THREE.DoubleSide}),D=petM(p.d),pk=petM(0xFF8FB5),F=petM(p.g,{emissive:p.g,emissiveIntensity:0.2}),yl=petM(0xFFE066,{emissive:0xFFC400,emissiveIntensity:0.3});
+ petBall(0.19,A,0,0.25,0,1,1.1,0.95,b);petEyes(b,0.065,0.3,0.155,0.036);for(const s of [-1,1])petBall(0.03,pk,s*0.115,0.24,0.14,1,0.7,0.5,b);
+ const top=petPiv(b,0,0.45,0);const st=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.02,0.1,6),lf);st.position.y=0.03;top.add(st);
+ const lv=[];for(const s of [-1,1]){const pv=petPiv(top,0,0.06,0);petBall(0.1,lf,s*0.09,0.02,0,1.6,0.16,0.75,pv).rotation.z=s*0.45;lv.push([pv,s])}
+ petBall(0.045,F,0,0.12,0,1,0.8,1,top);petBall(0.022,yl,0,0.15,0.02,1,1,1,top);
+ const arms=[];for(const s of [-1,1]){const pv=petPiv(b,s*0.18,0.26,0);petBall(0.07,lf,s*0.06,0,0,1.4,0.25,0.75,pv);arms.push([pv,s])}
+ const legs=[];for(const s of [-1,1]){const pv=petPiv(b,s*0.075,0.11,0);const l=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.048,0.12,8),D);l.position.y=-0.055;pv.add(l);legs.push([pv,s])}
+ return{g,b,top,lv,arms,legs,k:'sprout',noLeaf:1,topPt:[b,0,0.66,0],backPts:[[0,0.4,-0.13],[0.08,0.33,-0.15],[-0.08,0.33,-0.15]],r:0.34,cy:0.28}}
+function petGhost(p){const g=new THREE.Group(),b=petPiv(g,0,0,0),gm=petM(p.ghost||p.a,{emissive:p.ghost?0x8A84A8:p.d,emissiveIntensity:0.3,transparent:true,opacity:0.88,side:THREE.DoubleSide}),dk=petM(0x2B2140),gl=new THREE.MeshBasicMaterial({color:p.g});
+ const pts=[[0,0.03],[0.27,0],[0.24,0.08],[0.21,0.22],[0.2,0.34],[0.16,0.44],[0.09,0.5],[0,0.52]].map(q=>new THREE.Vector2(q[0],q[1]));
  const bd=new THREE.Mesh(new THREE.LatheGeometry(pts,22),gm);b.add(bd);
  for(const s of [-1,1]){petBall(0.04,dk,s*0.075,0.33,0.17,0.85,1.35,0.5,b);petBall(0.014,gl,s*0.075,0.345,0.19,1,1,1,b)}petBall(0.026,dk,0,0.245,0.19,1.4,0.8,0.5,b);
- const arms=[];for(const s of [-1,1]){const pv=new THREE.Group();pv.position.set(s*0.2,0.25,0.02);b.add(pv);petBall(0.06,gm,s*0.03,0,0,0.8,1.2,0.8,pv);arms.push([pv,s])}
- const au=petSpr(0xB9B2E8,0.9,b,0,0.25,0,0.22);
- return{g,b,bd,arms,au,k:'ghost'}}
-// --- Lucerna, el hada de luz
-function petFairy(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const go=petM(0xF5C04A,{emissive:0xC98A10,emissiveIntensity:0.45,roughness:0.4}),sk=petM(0xFFE3C2,{emissive:0xFFC890,emissiveIntensity:0.15}),
-  wm=new THREE.MeshBasicMaterial({color:0xFFE98A,transparent:true,opacity:0.55,side:THREE.DoubleSide,depthWrite:false});
- const dr=new THREE.Mesh(new THREE.ConeGeometry(0.075,0.18,12),go);dr.position.y=0;b.add(dr);const hd=new THREE.Group();hd.position.set(0,0.14,0);b.add(hd);petBall(0.065,sk,0,0,0,1,1,1,hd);petEyes(hd,0.025,0.005,0.055,0.013);
- const ha=new THREE.Mesh(new THREE.TorusGeometry(0.055,0.01,6,20),go);ha.rotation.x=Math.PI/2;ha.position.y=0.1;hd.add(ha);
- const wings=[];for(const s of [1,-1]){const pv=new THREE.Group();pv.position.set(0,0.07,-0.03);b.add(pv);for(const [r,y,sc] of [[0.12,0.05,1],[0.08,-0.06,0.8]]){const w=new THREE.Mesh(new THREE.CircleGeometry(r,18),wm);w.position.set(s*r*0.95,y,0);w.scale.set(1,0.62*sc,1);w.rotation.z=s*(y>0?0.35:-0.3);pv.add(w)}wings.push([pv,s])}
- const gw=petSpr(0xFFC94A,0.7,b,0,0.07,0,0.4),sp=[];for(let i=0;i<3;i++)sp.push(petSpr(0xFFF1B8,0.09,g,0,0,0,0.9));
- return{g,b,hd,ha,wings,gw,sp,k:'fairy'}}
-const PET_MK={fuego:petDragon,hielo:petFox,rayo:petBird,vida:petSprout,muerte:petGhost,luz:petFairy};
-function petFree(){if(!PET.g)return;scene.remove(PET.g);PET.g.traverse(o=>{if(o.geometry&&o.geometry.dispose)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()});PET.g=null;PET.u=null}
-function petBuild(id){petFree();PET.id=id||null;if(!PET.id||!PETS[PET.id])return;const u=PET_MK[PET.id]();u.g.scale.setScalar(PETS[PET.id].s);u.g.traverse(o=>{if(o.isMesh)o.castShadow=true});
- scene.add(u.g);PET.g=u.g;PET.u=u;PET.fresh=true;if(PET.puff<0)PET.puff=0}
-// cada fotograma: te sigue un poco por detrás, a tu lado; en combate se esconde
-function petUpdate(dt){if(!S){if(PET.g)PET.g.visible=false;return}if(S.pet===undefined)S.pet=petDefault();const want=S.pet||null;if(want!==PET.id)petBuild(want);if(!PET.g)return;
+ const arms=[];for(const s of [-1,1]){const pv=petPiv(b,s*0.2,0.25,0.02);petBall(0.06,gm,s*0.03,0,0,0.8,1.2,0.8,pv);arms.push([pv,s])}
+ return{g,b,bd,arms,k:'ghost',topPt:[b,0,0.56,0],backPts:[[0,0.42,-0.13],[0.09,0.32,-0.17],[-0.09,0.32,-0.17]],r:0.38,cy:0.25}}
+function petFairy(p){const g=new THREE.Group(),b=petPiv(g,0,0,0),C=petM(p.c,{emissive:p.d,emissiveIntensity:0.35,roughness:0.4}),sk=petM(p.b,{emissive:p.b,emissiveIntensity:0.12}),
+  wm=new THREE.MeshBasicMaterial({color:p.g,transparent:true,opacity:0.55,side:THREE.DoubleSide,depthWrite:false});
+ const dr=new THREE.Mesh(new THREE.ConeGeometry(0.075,0.18,12),C);b.add(dr);const hd=petPiv(b,0,0.14,0);petBall(0.065,sk,0,0,0,1,1,1,hd);petEyes(hd,0.025,0.005,0.055,0.013);
+ const wings=[];for(const s of [1,-1]){const pv=petPiv(b,0,0.07,-0.03);for(const[r,y,sc]of[[0.12,0.05,1],[0.08,-0.06,0.8]]){const w=new THREE.Mesh(new THREE.CircleGeometry(r,18),wm);w.position.set(s*r*0.95,y,0);w.scale.set(1,0.62*sc,1);w.rotation.z=s*(y>0?0.35:-0.3);pv.add(w)}wings.push([pv,s])}
+ const gw=petSpr(p.g,0.7,b,0,0.07,0,0.4),sp=[];for(let i=0;i<3;i++)sp.push(petSpr(p.g,0.09,g,0,0,0,0.9));
+ return{g,b,hd,wings,gw,sp,k:'fairy',glow:1,topPt:[hd,0,0.1,0],tailPt:[b,0,-0.12,0],backPts:[[0,0.12,-0.07]],r:0.28,cy:0.06}}
+function petTurtle(p){const g=new THREE.Group(),b=petPiv(g,0,0,0),D=petM(p.d,{roughness:0.5}),A=petM(p.a,{roughness:0.5}),B=petM(p.b);
+ const sh=new THREE.Mesh(new THREE.SphereGeometry(0.25,20,12,0,Math.PI*2,0,Math.PI/2),D);sh.position.y=0.1;sh.scale.set(1,0.75,1.15);b.add(sh);
+ const rim=new THREE.Mesh(new THREE.CylinderGeometry(0.255,0.255,0.04,20),A);rim.position.y=0.1;rim.scale.set(1,1,1.15);b.add(rim);
+ for(const[x,z,r]of[[0,0,0.09],[0.12,0.09,0.06],[-0.12,0.09,0.06],[0.12,-0.1,0.06],[-0.12,-0.1,0.06],[0,0.17,0.055],[0,-0.18,0.055]]){const y=0.1+0.75*Math.sqrt(Math.max(0,0.25*0.25-x*x-(z/1.15)*(z/1.15)));petBall(r,A,x,y-0.012,z,1,0.35,1,b)}
+ const hd=petPiv(b,0,0.12,0.3);petBall(0.1,B,0,0,0,1,0.92,1.05,hd);petEyes(hd,0.045,0.03,0.08,0.026);
+ const legs=[];for(const s of [-1,1])for(const f of [-1,1]){const pv=petPiv(b,s*0.17,0.08,f*0.16);petBall(0.06,B,0,-0.03,0,1,0.8,1.1,pv);legs.push([pv,s*f])}
+ const tl=petPiv(b,0,0.08,-0.29);const tc=new THREE.Mesh(new THREE.ConeGeometry(0.03,0.09,8),B);tc.rotation.x=-Math.PI/2;tc.position.z=-0.03;tl.add(tc);
+ return{g,b,hd,legs,tail:tl,k:'turtle',topPt:[hd,0,0.14,0],tailPt:[tl,0,0.02,-0.09],backPts:[[0,0.3,0.02],[0.09,0.27,-0.07],[-0.09,0.27,0.08]],r:0.4,cy:0.2}}
+function petJelly(p){const g=new THREE.Group(),b=petPiv(g,0,0,0),bm=petM(p.a,{emissive:p.g,emissiveIntensity:0.25,transparent:true,opacity:0.78,side:THREE.DoubleSide,roughness:0.3}),C=petM(p.c,{emissive:p.c,emissiveIntensity:0.45});
+ const bell=new THREE.Mesh(new THREE.SphereGeometry(0.22,22,12,0,Math.PI*2,0,Math.PI/2),bm);bell.scale.y=0.85;b.add(bell);petBall(0.1,C,0,0.06,0,1,0.8,1,b);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(0.21,0.025,8,26),bm);rim.rotation.x=Math.PI/2;b.add(rim);petEyes(b,0.07,0.1,0.18,0.03);
+ const tn=[];for(let i=0;i<7;i++){const a=i/7*Math.PI*2,pv=petPiv(b,Math.cos(a)*0.13,0,Math.sin(a)*0.13);for(let j=0;j<4;j++)petBall(0.022-j*0.003,C,0,-0.06-j*0.075,0,1,2.2,1,pv);tn.push([pv,a])}
+ return{g,b,bell,tn,k:'jelly',topPt:[b,0,0.24,0],backPts:[[0,0.17,-0.1],[0.1,0.12,-0.12],[-0.1,0.12,-0.12]],r:0.34,cy:0.05}}
+function petGolem(p){const g=new THREE.Group(),b=petPiv(g,0,0,0),D=petM(p.d,{roughness:0.85,flatShading:true}),A=petM(p.a,{roughness:0.8,flatShading:true}),G=petM(p.g,{emissive:p.g,emissiveIntensity:0.9});
+ const to=new THREE.Mesh(new THREE.DodecahedronGeometry(0.2),D);to.position.y=0.33;to.scale.set(1.05,1,0.85);b.add(to);
+ const gem=new THREE.Mesh(new THREE.OctahedronGeometry(0.05),G);gem.position.set(0,0.35,0.17);b.add(gem);
+ for(const s of [-1,1]){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(0.08),A);r.position.set(s*0.18,0.47,0);b.add(r)}
+ const hd=petPiv(b,0,0.56,0.02);const hm=new THREE.Mesh(new THREE.DodecahedronGeometry(0.11),D);hd.add(hm);for(const s of [-1,1])petBall(0.022,G,s*0.045,0.01,0.095,1,0.7,0.6,hd);
+ const arms=[];for(const s of [-1,1]){const pv=petPiv(b,s*0.24,0.42,0);const a=new THREE.Mesh(new THREE.DodecahedronGeometry(0.075),D);a.position.y=-0.12;a.scale.y=1.4;pv.add(a);arms.push([pv,s])}
+ const legs=[];for(const s of [-1,1]){const pv=petPiv(b,s*0.09,0.16,0);const l=new THREE.Mesh(new THREE.DodecahedronGeometry(0.075),D);l.position.y=-0.09;l.scale.set(1,1.15,1.1);pv.add(l);legs.push([pv,s])}
+ return{g,b,hd,arms,legs,gem,k:'golem',topPt:[hd,0,0.14,0],backPts:[[0,0.45,-0.12],[0.09,0.38,-0.14],[-0.09,0.38,-0.14]],r:0.42,cy:0.35}}
+function petRabbit(p){const g=new THREE.Group(),b=petPiv(g,0,0,0),A=petM(p.a),B=petM(p.b),pk=petM(0xFF9FB5);
+ petBall(0.17,A,0,0.2,-0.02,0.95,0.9,1.15,b);petBall(0.11,B,0,0.16,0.07,0.85,0.8,0.8,b);
+ const hd=petPiv(b,0,0.36,0.13);petBall(0.13,A,0,0,0,1,0.95,1,hd);petBall(0.022,pk,0,-0.02,0.125,1.2,0.9,1,hd);petEyes(hd,0.055,0.03,0.1,0.03);
+ const ears=[];for(const s of [-1,1]){const pv=petPiv(hd,s*0.05,0.09,-0.02);petBall(0.05,A,0,0.13,0,0.85,2.8,0.55,pv);petBall(0.032,B,0,0.13,0.018,0.7,2.4,0.3,pv);pv.rotation.z=-s*0.18;ears.push([pv,s])}
+ petBall(0.06,B,0,0.22,-0.21,1,1,1,b);
+ const legs=[];for(const s of [-1,1]){const pv=petPiv(b,s*0.1,0.08,-0.06);petBall(0.06,A,0,-0.04,0.04,0.9,0.6,1.6,pv);legs.push([pv,s])}for(const s of [-1,1])petBall(0.04,A,s*0.07,0.05,0.13,1,1.2,1,b);
+ return{g,b,hd,ears,legs,k:'rabbit',topPt:[hd,0,0.34,-0.02],tailPt:[b,0,0.24,-0.24],backPts:[[0,0.36,-0.04],[0.07,0.32,-0.12],[-0.07,0.32,0.02]],r:0.36,cy:0.25}}
+const PET_MK={dragon:petDragon,zorro:petFox,pajaro:petBird,brote:petSprout,fantasma:petGhost,hada:petFairy,tortuga:petTurtle,medusa:petJelly,golem:petGolem,conejo:petRabbit};
+// el toque de cada escuela: llama (fuego), cristales (hielo), chispa (rayo), hojas y flor (vida), aura (muerte), aureola y brillo (luz)
+function petFx(u,s){const F=u.fx={};
+ if(s==='fuego'){const[par,x,y,z]=u.tailPt||u.topPt;F.fl=petSpr(0xFF7A1E,0.32,par,x,y,z);F.fl2=petSpr(0xFFD25A,0.16,par,x,y,z)}
+ else if(s==='hielo'){const ice=petM(0xA8E6FF,{emissive:0x4FB8FF,emissiveIntensity:0.7,roughness:0.15,metalness:0.1});(u.backPts||[]).forEach((q,i)=>{const c=new THREE.Mesh(new THREE.OctahedronGeometry(0.055),ice);c.position.set(q[0],q[1],q[2]);c.scale.y=1.9;c.rotation.z=(i-1)*0.3;u.b.add(c)})}
+ else if(s==='rayo'){const ye=petM(0xFFD34A,{emissive:0xFFB000,emissiveIntensity:0.6});F.spark=new THREE.Mesh(new THREE.OctahedronGeometry(0.035),ye);u.b.add(F.spark);F.ss=petSpr(0xFFE36A,0.22,F.spark,0,0,0,0.9)}
+ else if(s==='vida'&&!u.noLeaf){const[par,x,y,z]=u.topPt,lf=petM(0x4FAE48,{side:THREE.DoubleSide}),top=petPiv(par,x,y-0.02,z);F.top=top;for(const k of [-1,1])petBall(0.07,lf,k*0.06,0.02,0,1.6,0.16,0.75,top).rotation.z=k*0.45;
+  petBall(0.035,petM(0xFF8FB5),0,0.06,0,1,0.8,1,top);petBall(0.017,petM(0xFFE066,{emissive:0xFFC400,emissiveIntensity:0.3}),0,0.085,0.015,1,1,1,top)}
+ else if(s==='muerte'){F.au=petSpr(0xB9B2E8,0.95,u.b,0,u.cy,0,0.2)}
+ else if(s==='luz'){const[par,x,y,z]=u.topPt,go=petM(0xF5C04A,{emissive:0xC98A10,emissiveIntensity:0.6});F.ha=new THREE.Mesh(new THREE.TorusGeometry(0.065,0.012,6,22),go);F.ha.rotation.x=Math.PI/2;F.ha.position.set(x,y,z);par.add(F.ha);
+  if(!u.glow)F.gw=petSpr(0xFFD873,0.9,u.b,0,u.cy,0,0.28)}}
+function petModel(id){const P=PETS[id];PETSCH=P.school;const u=PET_MK[P.base](PET_SCH[P.school].p);petFx(u,P.school);PETSCH='fuego';u.g.scale.setScalar(P.s);return u}
+function petDispose(g){g.traverse(o=>{if(o.geometry&&o.geometry.dispose)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()})}
+function petFree(){if(!PET.g)return;scene.remove(PET.g);petDispose(PET.g);PET.g=null;PET.u=null}
+function petBuild(id){petFree();PET.id=id&&PETS[id]?id:null;if(!PET.id)return;const u=petModel(PET.id);u.g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(u.g);PET.g=u.g;PET.u=u;PET.fresh=true}
+// cada fotograma: te sigue un poco por detrás, a tu lado; en combate (y con los paneles abiertos) se esconde
+function petUpdate(dt){if(!S){if(PET.g)PET.g.visible=false;return}if(S.pet===undefined)S.pet=petDefault();if(PET_OLD[S.pet])S.pet=PET_OLD[S.pet];const want=S.pet||null;if(want!==PET.id)petBuild(want);
+ if(!PET.btn)petBtn();if(!PET.g)return;
  const on=mode==='world';PET.g.visible=on;if(!on){PET.fresh=true;return}
  const P=PETS[PET.id],fx=Math.sin(S.ang),fz=Math.cos(S.ang),rx=Math.cos(S.ang),rz=-Math.sin(S.ang),tx=S.x-fx*1.5+rx*1.3,tz=S.z-fz*1.5+rz*1.3,fly=typeof BROOM!=='undefined'&&BROOM.on;
  let dx=tx-PET.x,dz=tz-PET.z,d=Math.hypot(dx,dz);const ox=PET.x,oz=PET.z;
@@ -5294,28 +5355,71 @@ function petUpdate(dt){if(!S){if(PET.g)PET.g.visible=false;return}if(S.pet===und
  const gy=walkH(PET.x,PET.z);let y=P.fly?Math.max(gy,0.3)+P.fly+Math.sin(T*2.2)*0.1:gy;
  if(fly)y=Math.max(y,hero.position.y+(P.fly?0.8:0.35)+Math.sin(T*2.4)*0.08); // con la escoba, vuela a tu lado
  if(PET.fresh){PET.y=y;PET.fresh=false;PET.puff=0.6}else PET.y+=(y-PET.y)*Math.min(1,dt*7);
- PET.g.position.set(PET.x,PET.y,PET.z);PET.g.rotation.y=PET.ang;petAnim(dt,PET.sp>0.6)}
-function petAnim(dt,mv){const u=PET.u,t=T;if(!u)return;
- if(u.k==='dragon'){const a=0.45+0.5*Math.sin(t*(mv?11:7));for(const[pv,s]of u.wings)pv.rotation.z=a;u.tail.rotation.y=Math.sin(t*3)*0.35;u.hd.rotation.x=Math.sin(t*1.7)*0.06;
-  const f=0.85+Math.random()*0.3;u.fl.scale.set(0.32*f,0.32*f,1);u.fl2.scale.set(0.16*f,0.16*f,1);u.b.rotation.x=mv?0.12:0}
+ PET.g.position.set(PET.x,PET.y,PET.z);PET.g.rotation.y=PET.ang;petAnim(PET.u,dt,PET.sp>0.6,T);
+ if(PET.puff>0){const u=PET.u;PET.puff-=dt;if(!u.pf)u.pf=petSpr(SCHOOLS[P.sch].h,0.1,u.g,0,0.3,0,1);const k=1-Math.max(0,PET.puff)/0.6;u.pf.scale.set(0.3+k*1.6,0.3+k*1.6,1);u.pf.material.opacity=1-k;if(PET.puff<=0){u.g.remove(u.pf);u.pf=null}}}
+function petAnim(u,dt,mv,t){if(!u)return;
+ if(u.k==='dragon'){const a=0.45+0.5*Math.sin(t*(mv?11:7));for(const[pv]of u.wings)pv.rotation.z=a;u.tail.rotation.y=Math.sin(t*3)*0.35;u.hd.rotation.x=Math.sin(t*1.7)*0.06;u.b.rotation.x=mv?0.12:0}
  else if(u.k==='fox'){for(const[pv,s]of u.legs)pv.rotation.x=mv?Math.sin(t*13)*0.65*s:pv.rotation.x*0.8;u.b.position.y=mv?Math.abs(Math.sin(t*13))*0.03:0;
   u.tail.rotation.y=Math.sin(t*(mv?7:2.2))*(mv?0.25:0.4);u.hd.rotation.y=mv?0:Math.sin(t*0.7)*0.3}
- else if(u.k==='bird'){const a=0.3+0.7*Math.sin(t*(mv?16:9));for(const[pv,s]of u.wings)pv.rotation.z=a;u.hd.rotation.x=Math.sin(t*2.3)*0.1;u.tail.rotation.x=Math.sin(t*4)*0.12;
-  u.spark.position.set(Math.cos(t*5)*0.3,0.15+Math.sin(t*7)*0.06,Math.sin(t*5)*0.3);u.spark.rotation.y+=dt*6;u.ss.material.opacity=Math.random()<0.15?0.2:0.9}
+ else if(u.k==='bird'){const a=0.3+0.7*Math.sin(t*(mv?16:9));for(const[pv]of u.wings)pv.rotation.z=a;u.hd.rotation.x=Math.sin(t*2.3)*0.1;u.tail.rotation.x=Math.sin(t*4)*0.12}
  else if(u.k==='sprout'){const h=mv?Math.abs(Math.sin(t*9)):0;u.b.position.y=h*0.1;for(const[pv,s]of u.legs)pv.rotation.x=mv?Math.sin(t*9)*0.5*s:0;
   for(const[pv,s]of u.arms)pv.rotation.z=s*(0.2+Math.sin(t*(mv?9:2.5)+s)*0.35);for(const[pv,s]of u.lv)pv.rotation.z=Math.sin(t*2+s)*0.15;u.top.rotation.y+=dt*(mv?2:0.6)}
- else if(u.k==='ghost'){u.b.rotation.z=Math.sin(t*1.6)*0.1;u.b.rotation.x=mv?0.22:0.05;u.bd.scale.set(1+Math.sin(t*3)*0.04,1,1-Math.sin(t*3)*0.04);for(const[pv,s]of u.arms)pv.position.y=0.25+Math.sin(t*2.2+s*1.2)*0.03;
-  u.au.material.opacity=0.18+Math.sin(t*2)*0.06}
- else if(u.k==='fairy'){for(const[pv,s]of u.wings)pv.rotation.y=s*(0.25+0.55*Math.abs(Math.sin(t*24)));u.ha.rotation.z+=dt*1.5;u.gw.material.opacity=0.35+Math.sin(t*3)*0.1;u.b.rotation.z=Math.sin(t*1.3)*0.08;
+ else if(u.k==='ghost'){u.b.rotation.z=Math.sin(t*1.6)*0.1;u.b.rotation.x=mv?0.22:0.05;u.bd.scale.set(1+Math.sin(t*3)*0.04,1,1-Math.sin(t*3)*0.04);for(const[pv,s]of u.arms)pv.position.y=0.25+Math.sin(t*2.2+s*1.2)*0.03}
+ else if(u.k==='fairy'){for(const[pv,s]of u.wings)pv.rotation.y=s*(0.25+0.55*Math.abs(Math.sin(t*24)));u.gw.material.opacity=0.35+Math.sin(t*3)*0.1;u.b.rotation.z=Math.sin(t*1.3)*0.08;
   u.sp.forEach((s,i)=>{const a=t*1.8+i*2.1;s.position.set(Math.cos(a)*0.32,0.05+Math.sin(t*3+i)*0.12,Math.sin(a)*0.32-(mv?0.15:0))})}
- // al llamarla aparece con un destello
- if(PET.puff>0){PET.puff-=dt;if(!u.pf)u.pf=petSpr(PETS[PET.id]?SCHOOLS[PETS[PET.id].sch].h:0xffffff,0.1,u.g,0,0.3,0,1);const k=1-Math.max(0,PET.puff)/0.6;u.pf.scale.set(0.3+k*1.6,0.3+k*1.6,1);u.pf.material.opacity=1-k;if(PET.puff<=0){u.g.remove(u.pf);u.pf=null}}}
-// la orden del chat: /mascota hielo, /mascota quitar…
-function petList(){return Object.keys(PETS).map(k=>k+' ('+PETS[k].n+')').join(', ')}
+ else if(u.k==='turtle'){for(const[pv,s]of u.legs)pv.rotation.x=mv?Math.sin(t*7)*0.5*s:0;u.hd.position.z=0.3+(mv?0.02:Math.sin(t*0.9)*0.025);u.hd.rotation.y=mv?0:Math.sin(t*0.6)*0.35;u.tail.rotation.y=Math.sin(t*4)*0.4}
+ else if(u.k==='jelly'){const q=Math.sin(t*3.2);u.bell.scale.set(1+q*0.06,0.85-q*0.07,1+q*0.06);u.b.position.y=-q*0.04;u.tn.forEach(([pv,a],i)=>{pv.rotation.x=Math.sin(t*2.6+i)*0.25+(mv?-0.4:0);pv.rotation.z=Math.cos(t*2.1+i*1.7)*0.2})}
+ else if(u.k==='golem'){const w=mv?Math.sin(t*8):0;for(const[pv,s]of u.legs)pv.rotation.x=w*0.5*s;for(const[pv,s]of u.arms){pv.rotation.x=-w*0.6*s;pv.rotation.z=s*0.12}u.b.rotation.z=w*0.05;u.b.position.y=mv?Math.abs(w)*0.025:0;
+  u.gem.rotation.y+=dt*2;u.hd.rotation.y=mv?0:Math.sin(t*0.5)*0.3}
+ else if(u.k==='rabbit'){const h=mv?Math.abs(Math.sin(t*8)):0;u.b.position.y=h*0.17;u.b.rotation.x=mv?-Math.cos(t*8)*0.12:0;for(const[pv]of u.legs)pv.rotation.x=mv?Math.sin(t*8)*0.6:0;
+  for(const[pv,s]of u.ears)pv.rotation.x=mv?-0.35-h*0.25:Math.sin(t*1.3+s)*0.08}
+ const F=u.fx;if(!F)return;
+ if(F.fl){const f=0.85+Math.random()*0.3;F.fl.scale.set(0.32*f,0.32*f,1);F.fl2.scale.set(0.16*f,0.16*f,1)}
+ if(F.spark){F.spark.position.set(Math.cos(t*5)*u.r,u.cy+0.08+Math.sin(t*7)*0.06,Math.sin(t*5)*u.r);F.spark.rotation.y+=dt*6;F.ss.material.opacity=Math.random()<0.15?0.2:0.9}
+ if(F.top)F.top.rotation.y+=dt*0.8;
+ if(F.au)F.au.material.opacity=0.17+Math.sin(t*2)*0.06;
+ if(F.ha){F.ha.rotation.z+=dt*1.5;if(F.gw)F.gw.material.opacity=0.24+Math.sin(t*3)*0.07}}
+// ---------- el panel de mascotas: pestañas por escuela, 10 mascotas en cada una, con su retrato ----------
+const PETUI={tab:null,thumb:{},R:null};
+function petThumbs(ids){let R=PETUI.R;
+ try{if(!R){R=PETUI.R={r:new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}),sc:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1,0.05,20)};R.r.setSize(144,144);R.r.setPixelRatio(1);
+   R.sc.add(new THREE.HemisphereLight(0xffffff,0x6a5a7a,0.85));const l=new THREE.DirectionalLight(0xfff0dd,0.85);l.position.set(2,3,3);R.sc.add(l)}
+  for(const id of ids){if(PETUI.thumb[id])continue;const u=petModel(id);u.g.scale.setScalar(1);u.g.rotation.y=0.6;petAnim(u,0,false,0.6);for(const o of [u.gw,u.fx&&u.fx.gw,u.fx&&u.fx.au,...(u.sp||[])])if(o)o.visible=false; // en el retrato, sin halos grandes que se corten
+   const aw=u.k==='dragon'||u.k==='bird';if(aw)for(const[pv]of u.wings){pv.rotation.z=0.35;pv.children.forEach(w=>w.rotation.x=Math.PI/2+0.35)} // en el retrato, alas abiertas y de cara a la cámara
+   R.sc.add(u.g);u.g.updateMatrixWorld(true);
+   const bx=new THREE.Box3();u.g.traverse(o=>{if(o.isMesh&&o.geometry){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();bx.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))}}); // solo las piezas, no los brillos
+   const c=bx.getCenter(new THREE.Vector3()),sz=bx.getSize(new THREE.Vector3()),r=Math.max(sz.x,sz.y,sz.z)*0.6||0.4,dd=r/Math.tan(15*Math.PI/180);
+   const el=aw?0.6:0.38;R.cam.position.set(c.x+dd*0.2,c.y+dd*el,c.z+dd*0.9);R.cam.lookAt(c);R.r.render(R.sc,R.cam);PETUI.thumb[id]=R.r.domElement.toDataURL('image/png');R.sc.remove(u.g);petDispose(u.g)}}
+ catch(e){console.warn('retratos de mascotas',e)}}
+function petThumbsFree(){const R=PETUI.R;if(!R)return;try{R.r.dispose();R.r.forceContextLoss&&R.r.forceContextLoss()}catch(_){}PETUI.R=null}
+function petPanel(){let m=$('petM');if(m)return m;m=document.createElement('div');m.id='petM';m.className='modal hide';
+ m.innerHTML='<div class="panel" id="petP" role="dialog" aria-modal="true" aria-labelledby="ptT"><div class="ptHead"><h2 id="ptT">Mascotas</h2><button type="button" class="ptX" aria-label="Cerrar">✕</button></div><div class="ptTabs" role="tablist"></div><div class="ptGrid"></div><div class="ptFoot"><span class="ptCur"></span><button type="button" class="btn sec small" id="ptRest">Mandar a descansar</button></div></div>';
+ document.body.appendChild(m);m.querySelector('.ptX').onclick=()=>petClose();m.addEventListener('mousedown',e=>{if(e.target===m)petClose()});
+ m.querySelector('#ptRest').onclick=()=>{try{sfx('clic')}catch(_){}petCmd('quitar');petClose()};return m}
+function petRender(){const m=petPanel(),cur=S&&S.pet&&PETS[S.pet]?S.pet:null,tab=PETUI.tab,tb=m.querySelector('.ptTabs'),gr=m.querySelector('.ptGrid');
+ tb.textContent='';for(const s in PET_SCH){const sc=SCHOOLS[PET_SCH[s].sch],b=document.createElement('button');b.type='button';b.className='ptTab'+(s===tab?' on':'');b.setAttribute('role','tab');b.setAttribute('aria-selected',s===tab);
+  b.style.setProperty('--c',sc.c);b.innerHTML='<i></i>';b.append(sc.n);b.onclick=()=>{PETUI.tab=s;try{sfx('clic')}catch(_){}petRender()};tb.appendChild(b)}
+ const ids=Object.keys(PET_BASE).map(k=>k+'_'+tab);petThumbs(ids);gr.textContent='';
+ for(const id of ids){const P=PETS[id],c=document.createElement('button');c.type='button';c.className='ptC'+(id===cur?' on':'');c.style.setProperty('--c',SCHOOLS[P.sch].c);
+  const im=PETUI.thumb[id];if(im){const i=document.createElement('img');i.src=im;i.alt='';c.appendChild(i)}else{const d=document.createElement('div');d.className='ptPh';c.appendChild(d)}
+  const n=document.createElement('span');n.className='ptN';n.textContent=P.n;const dd=document.createElement('span');dd.className='ptD';dd.textContent=P.d;c.append(n,dd);
+  if(id===cur){const o=document.createElement('span');o.className='ptOn';o.textContent='Contigo';c.appendChild(o)}
+  c.onclick=()=>{petCmd(P.n);petClose()};gr.appendChild(c)}
+ m.querySelector('.ptCur').textContent=cur?'Te acompaña: '+PETS[cur].n+', '+PETS[cur].d+'.':'Ahora no te acompaña ninguna mascota.';m.querySelector('#ptRest').disabled=!cur}
+function petOpen(){if(!S||mode!=='world')return;try{npcClose()}catch(_){}const m=petPanel();PETUI.tab=S.pet&&PETS[S.pet]?PETS[S.pet].school:(PETS[petDefault()]||{}).school||'fuego';
+ mode='modal';for(const k in keys)keys[k]=false;petRender();m.classList.remove('hide');try{sfx('clic')}catch(_){}const f=m.querySelector('.ptC.on')||m.querySelector('.ptC');if(f)f.focus()}
+function petClose(){const m=$('petM');if(!m||m.classList.contains('hide'))return;m.classList.add('hide');if(mode==='modal')mode='world';petThumbsFree();try{hud()}catch(_){}}
+function petBtn(){const pb=$('packBtn');if(!pb)return;PET.btn=1;const b=document.createElement('button');b.id='petBtn';b.type='button';b.className='btn sec small panel';b.textContent='Mascotas';b.title='Mascotas (P)';
+ b.onclick=()=>{try{sfx('clic')}catch(_){}petOpen()};($('broomBtn')||pb).after(b);const h=$('hint');if(h&&!/P: mascotas/.test(h.textContent))h.textContent=h.textContent.replace('B: mochila','B: mochila · P: mascotas')}
+addEventListener('keydown',e=>{const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;const m=$('petM'),op=m&&!m.classList.contains('hide'),k=(e.key||'').toLowerCase();
+ if(op&&(k==='escape'||k==='p')){e.preventDefault();e.stopImmediatePropagation();petClose();return}
+ if(!op&&k==='p'&&!e.repeat&&mode==='world'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();petOpen()}},true);
+// la orden del chat: /mascota (abre el panel), /mascota Brotín, /mascota quitar
+function petFind(a){a=petN(a);if(!a)return null;if(PET_OLD[a])return PET_OLD[a];return Object.keys(PETS).find(k=>petN(PETS[k].n)===a||k===a)||null}
 function petCmd(arg){if(!S){chatAdd('Primero entra en una partida.','sys');return}const a=petN(arg);
- if(!a){chatAdd('Mascotas: '+petList()+'.','sys');chatAdd('Escribe /mascota y su escuela o su nombre. Por ejemplo: /mascota hielo','sys');return}
- if(['quitar','ninguna','ninguno','fuera','no'].includes(a)){S.pet='';save();chatAdd('Tu mascota se va a descansar. Para llamarla otra vez: /mascota '+petDefault(),'sys');return}
- const id=Object.keys(PETS).find(k=>k===a||petN(PETS[k].n)===a);if(!id){chatAdd('No conozco esa mascota. Mascotas: '+petList()+'.','sys');return}
+ if(!a){if(mode==='world')petOpen();else chatAdd('Escribe /mascota y su nombre. Por ejemplo: /mascota Brotín','sys');return}
+ if(['quitar','ninguna','ninguno','fuera','no'].includes(a)){if(!S.pet){chatAdd('Ahora no te acompaña ninguna mascota.','sys');return}S.pet='';save();chatAdd('Tu mascota se va a descansar. Para llamarla otra vez, pulsa P o escribe /mascota','sys');return}
+ const id=petFind(a);if(!id){chatAdd('No conozco esa mascota. Pulsa P o escribe /mascota para ver las 60.','sys');return}
  if(S.pet===id){chatAdd(PETS[id].n+' ya te acompaña.','sys');return}
  S.pet=id;save();try{sfx('carta')}catch(_){}chatAdd(PETS[id].n+', tu '+PETS[id].d+', ahora te acompaña.','loot')}
 // velocidad según el nivel: nivel 1 = normal, nivel máximo = un 20 % más rápido
